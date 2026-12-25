@@ -1,0 +1,11 @@
+.env*
+__pycache__/
+.venv/
+*.pyc
+*.log
+voice-agent.local.html
+*.local.*
+*.wav
+*.webm
+*.pdf
+*.zip
