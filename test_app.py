@@ -23,14 +23,14 @@ class LessonTests(unittest.TestCase):
             self.assertIn("Moore", reply)
 
     def test_follow_up_and_review(self):
-        self.lesson["turns"] = ["Golu's misconception", "Only the state."]
+        self.lesson["turns"] = ["Kabir's misconception", "Only the state."]
         messages = app.make_messages(self.lesson)
         self.assertEqual([m["role"] for m in messages], ["system", "user", "assistant", "user"])
-        self.lesson["turns"].append("Golu's follow-up")
+        self.lesson["turns"].append("Kabir's follow-up")
         self.lesson["review"] = True
         review = app.make_messages(self.lesson)[1]["content"]
         self.assertIn("Only the state.", review)
-        self.assertNotIn("Golu", review)
+        self.assertNotIn("Kabir", review)
 
     def test_review_requires_teaching(self):
         self.lesson["review"] = True

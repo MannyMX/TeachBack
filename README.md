@@ -1,6 +1,6 @@
 # TeachBack
 
-**Learn by teaching an AI student.** Golu makes a plausible mistake, waits for your correction and asks a follow-up. Then you can test Golu using only the explanations you supplied.
+**Learn by teaching an AI student.** Kabir makes a plausible mistake, waits for your correction and asks a follow-up. Then you can test Kabir using only the explanations you supplied.
 
 Built by **Mayank Garg** for the Sarvam Year-End Hackathon · Learn a New Skill
 
@@ -15,9 +15,9 @@ Use Python 3.10 or newer, a current browser and a [Sarvam API key](https://indus
 
 ## Try a one-minute lesson
 
-1. Choose **Mealy vs Moore machines** and **Hinglish**. Click **Meet Golu**. Listen to the misconception.
-2. Say or type “Moore mein output sirf current state par depend karta hai. Mealy mein current state aur input dono par.” Check the transcript, then choose **Teach Golu**.
-3. Select **Test Golu**. Ask “If the input changes but the state stays fixed, can a Moore output change?” Try a second question about a concept you never taught. Notice what Golu can justify from your explanation.
+1. Choose **Mealy vs Moore machines** and **Hinglish**. Click **Meet Kabir**. Listen to the misconception.
+2. Say or type “Moore mein output sirf current state par depend karta hai. Mealy mein current state aur input dono par.” Check the transcript, then choose **Teach Kabir**.
+3. Select **Test Kabir**. Ask “If the input changes but the state stays fixed, can a Moore output change?” Try a second question about a concept you never taught. Notice what Kabir can justify from your explanation.
 4. Choose **Review my teaching**. Translate the review or save the lesson locally.
 
 ### Languages
@@ -28,9 +28,9 @@ Lesson prompts, speech recognition, playback and translation are configured for 
 
 | In the classroom | Integration |
 | --- | --- |
-| Meet Golu, teach, review | Sarvam 105B generates questions and feedback. |
+| Meet Kabir, teach, review | Sarvam 105B generates questions and feedback. |
 | Respond to a misconception | Sarvam Prism selects clarification, example or application. If unavailable, the lesson continues with a warning. |
-| Test Golu | Gemma 4 on Token Factory receives only the topic, your explanations and the question. |
+| Test Kabir | Gemma 4 on Token Factory receives only the topic, your explanations and the question. |
 | Speak instead | Saaras v4 transcribes up to 25 seconds. Edit before sending. |
 | Listen | Bulbul v4 Flash reads the student or review aloud. |
 | Translate | Mayura translates a reply into another supported language. |

@@ -12,7 +12,7 @@ from sarvam import Invalid, checked
 
 ROOT = Path(__file__).resolve().parent
 WIDGET = ROOT / "voice-agent.local.html"
-STUDENT = """You are Golu, an inquisitive student being taught by the user.
+STUDENT = """You are Kabir, an inquisitive student being taught by the user.
 First turn: ask a question with one plausible misconception and a concrete example.
 On later turns, use the human's corrections and ask a focused follow-up, not a lecture.
 Never repeat a corrected error. Do not solve your own question. Limit: 45 words."""
@@ -63,16 +63,16 @@ def lesson(data, key):
             messages[0]["content"] += " Follow-up goal for this turn: " + focus
             info["focus"] = focus
         except (OSError, KeyError, TypeError, ValueError, RuntimeError):
-            info["warning"] = "Prism unavailable. Golu chose the follow-up."
+            info["warning"] = "Prism unavailable. Kabir chose the follow-up."
     return {"text": api.chat(messages, key), **info}
 
 
 def exam(data, key):
-    # Deliberately withhold uploaded notes and Golu's replies from the exam model.
+    # Deliberately withhold uploaded notes and Kabir's replies from the exam model.
     make_messages({**data, "review": True})
     evidence = {"topic": data["topic"], "taught": data["turns"][1::2],
                 "test_question": checked(data["question"], 500)}
-    instruction = ("You are Golu taking an oral test. Answer ONLY from what was taught. "
+    instruction = ("You are Kabir taking an oral test. Answer ONLY from what was taught. "
                    "Say what is missing if the answer was not taught. Quote one short phrase "
                    "as evidence or explicitly say there is none. At most 65 words. Plain text. "
                    + language_rule(data["language"]))

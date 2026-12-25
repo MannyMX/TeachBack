@@ -102,7 +102,7 @@ function step(review=false) {
   const first = !state.turns.length;
   if (!payload().topic || (!first && !review && !answer)) return statusText('Please enter some text.');
   if (review && answer && !confirm('Review only your submitted explanations? The current draft will be skipped.')) return;
-  run(review ? 'Reviewing your teaching…' : 'Golu is thinking…', async () => {
+  run(review ? 'Reviewing your teaching…' : 'Kabir is thinking…', async () => {
     const next = first || review ? state.turns : [...state.turns,answer];
     const data = await request('lesson', {...payload(),turns:next,review});
     el('welcome').hidden = true;
@@ -120,7 +120,7 @@ function step(review=false) {
       el('meta').textContent = 'Lesson complete';
     } else {
       state.turns = [...next, data.text];
-      bubble('Golu · '+(data.focus || 'Student'),data.text);
+      bubble('Kabir · '+(data.focus || 'Student'),data.text);
       el('answer').value = '';
       el('assess').hidden = state.turns.length < 3;
       el('compose').hidden = state.turns.length >= 19;
@@ -198,12 +198,12 @@ el('start').onsubmit = el('teach').onsubmit = e => {e.preventDefault();step();};
 el('review').onclick = () => step(true);
 el('reset').onclick = () => location.reload();
 el('test').onclick = () => {el('exam').hidden = !el('exam').hidden; if (!el('exam').hidden) el('question').focus();};
-el('ask').onclick = () => run('Golu is taking the test…',async () => {
+el('ask').onclick = () => run('Kabir is taking the test…',async () => {
   const question = el('question').value.trim();
   if (!question) return 'Enter a test question.';
   const {text} = await request('exam',{...payload(),question});
   bubble('Your test',question,'human');
-  bubble('Golu · From memory',text,'exam');
+  bubble('Kabir · From memory',text,'exam');
   el('question').value = '';
   el('exam').hidden = true;
 });
