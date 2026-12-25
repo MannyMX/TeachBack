@@ -1,0 +1,58 @@
+# TeachBack
+
+**Learn by teaching an AI student.** Golu makes a plausible mistake, waits for your correction and asks a follow-up. Then you can test Golu using only the explanations you supplied.
+
+Built by **Mayank Garg** for the Sarvam Year-End Hackathon · Learn a New Skill
+
+## Run locally
+
+Use Python 3.10 or newer, a current browser and a [Sarvam API key](https://indus.sarvam.ai/). No third-party Python dependencies are required.
+
+1. Download and extract the repository, or clone it with `git clone https://github.com/MannyMX/TeachBack.git`.
+2. Open the extracted folder. On Windows double-click **Start.bat**. In a terminal run `python app.py` or `python3 app.py`.
+3. Paste your key at the hidden terminal prompt and press Enter. Alternatively set the environment variable `SARVAM_API_KEY` before launching. Keep the key out of files, Git and browser code.
+4. Leave the terminal open. Use the browser tab that opens or the exact local URL printed in the terminal. Stop the app with Ctrl+C.
+
+## Try a one-minute lesson
+
+1. Choose **Mealy vs Moore machines** and **Hinglish**. Click **Meet Golu**. Listen to the misconception.
+2. Say or type “Moore mein output sirf current state par depend karta hai. Mealy mein current state aur input dono par.” Check the transcript, then choose **Teach Golu**.
+3. Select **Test Golu**. Ask “If the input changes but the state stays fixed, can a Moore output change?” Try a second question about a concept you never taught. Notice what Golu can justify from your explanation.
+4. Choose **Review my teaching**. Translate the review or save the lesson locally.
+
+### Languages
+
+Lesson prompts, speech recognition, playback and translation are configured for Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia. English and conversational Hinglish are also available for lessons. Navigation is in English. Hinglish uses Hindi speech settings with mixed-language transcription.
+
+### Features and Sarvam services
+
+| In the classroom | Integration |
+| --- | --- |
+| Meet Golu, teach, review | Sarvam 105B generates questions and feedback. |
+| Respond to a misconception | Sarvam Prism selects clarification, example or application. If unavailable, the lesson continues with a warning. |
+| Test Golu | Gemma 4 on Token Factory receives only the topic, your explanations and the question. |
+| Speak instead | Saaras v4 transcribes up to 25 seconds. Edit before sending. |
+| Listen | Bulbul v4 Flash reads the student or review aloud. |
+| Translate | Mayura translates a reply into another supported language. |
+| Dictate notes | Dictate converts a spoken reference into editable text. |
+| Read file | Document AI parses a PDF, JPG or PNG up to 5 MB. The app uses up to 6,000 characters. |
+| Dub the review | Content Studio creates an optional, separately billed audio recap in a preset voice. Voice cloning is disabled. |
+
+## Optional extensions
+
+These controls stay hidden until configured. Neither is needed for the core lesson.
+
+- **Revision plan.** Deploy a [Managed Agent](https://docs.sarvam.ai/managed-agents/overview) for short study plans without external tools. Set `SARVAM_REVISION_AGENT_ID` to its deployed ID. After review, select **3-day revision plan**. The agent receives the topic and review in a stored session.
+- **Live viva.** Set up a [Sarvam Voice Agent](https://docs.sarvam.ai/voice-agents/overview) to ask for the topic, pose one oral question at a time and close with feedback. Save its official public embed snippet as `voice-agent.local.html` beside the app. Never include a private key. The optional **Live viva** link opens a separate session after review. This file is ignored by Git.
+
+## Checks
+
+- `python -m unittest -v` runs offline tests with simulated responses.
+- `python check_live.py` starts a short Hindi lesson using real credits. Add `--all` for ten languages, up to 40 calls. Inspect the answers yourself. Script detection alone cannot distinguish Hindi from Marathi.
+- Test voice, uploads and translations separately in the browser. Optional services depend on account access. A successful offline test does not verify a live API.
+
+## Privacy and limitations
+
+The local Python server forwards lesson text and selected uploads to Sarvam. Stopping a recording sends that clip for transcription. Work with non-sensitive examples. The app keeps the lesson in the current tab until you refresh or start over. **Save lesson** downloads a plain text copy. Provider retention policies apply.
+
+This is a local prototype. Keep the server bound to the loopback address. AI feedback can be inaccurate, and even a model with limited context may use prior knowledge. Check claims against the course material. Dubbing requests additional credits and may take several minutes.
