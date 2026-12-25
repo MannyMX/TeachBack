@@ -1,5 +1,7 @@
 import io
+import http.client
 import json
+import threading
 import unittest
 from urllib.error import HTTPError
 from unittest.mock import patch
@@ -20,7 +22,7 @@ class LessonTests(unittest.TestCase):
             req = post.call_args.args[0]
             self.assertEqual(req.get_method(), "POST")
             self.assertEqual(req.get_header("Api-subscription-key"), "offline-test")
-            self.assertEqual(json.loads(req.data)["model"], "sarvam-105b")
+            self.assertEqual(json.loads(req.data)["model"], "sarvam-105b-conversations")
             self.assertIn("Moore", reply)
 
     @patch.dict("os.environ", {"SARVAM_API_KEY": "old-value"})
@@ -145,3 +147,101 @@ class LessonTests(unittest.TestCase):
         body = post.call_args.args[0].data
         for field in (b'codemix', b'saaras:v4', b'hi-IN', b'clip', b'name="file"'):
             self.assertIn(field,body)
+
+
+class OpeningLessonTests(unittest.TestCase):
+    """Exercise the same HTTP request as Meet Kabir with simulated API replies."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.server = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Classroom)
+        cls.server.key = "offline-test"
+        cls.worker = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.worker.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.worker.join()
+        cls.server.server_close()
+
+    def post(self, **changes):
+        data = dict(language="Hinglish", topic="Mealy vs Moore machines", turns=[], notes="", review=False)
+        data.update(changes)
+        client = http.client.HTTPConnection(*self.server.server_address, timeout=4)
+        try:
+            client.request("POST", "/lesson", json.dumps(data), {
+                "Content-Type": "application/json", "Origin": f"http://127.0.0.1:{self.server.server_port}"})
+            result = client.getresponse()
+            return result.status, json.load(result)
+        finally:
+            client.close()
+
+    @staticmethod
+    def answer(content, reason="stop"):
+        return {"choices": [{"finish_reason": reason, "message": {
+            "reasoning_content": "private", "content": content}}]}
+
+    @patch("sarvam.send")
+    def test_hinglish_opening_recovers_once(self, send):
+        for bad in [self.answer(None, "length"), self.answer(" "), {"choices": []},
+                    self.answer("x" * 2501)]:
+            with self.subTest(kind=type(bad)):
+                send.reset_mock()
+                send.side_effect = [bad, self.answer("Moore mein input ka kya role hai?")]
+                self.assertEqual(self.post(), (200, {"text": "Moore mein input ka kya role hai?"}))
+                self.assertEqual(send.call_count, 2)
+                first, retry = [call.args[2] for call in send.call_args_list]
+                self.assertEqual(first["model"], api.DIALOGUE)
+                self.assertEqual(retry["model"], api.FLAGSHIP)
+                self.assertIsNone(retry["reasoning_effort"])
+                self.assertEqual(first["messages"], retry["messages"])
+
+    @patch("sarvam.send")
+    def test_multipart_content_returns_only_visible_text(self, send):
+        parts = [{"type":"reasoning","text":"private"}, {"type":"text","text":"Kabir "},
+                 {"type":"text","text":"here!"}]
+        send.return_value = self.answer(parts)
+        self.assertEqual(self.post(), (200, {"text":"Kabir here!"}))
+        self.assertEqual(send.call_count, 1)
+
+    @patch("sarvam.send")
+    def test_no_duplicate_calls_on_invalid_input(self, send):
+        for data in [{"topic":" "}, {"language":"Unknown"}, {"review":True}]:
+            self.assertEqual(self.post(**data)[0], 400)
+        send.assert_not_called()
+
+    @patch("sarvam.send")
+    def test_empty_replies_stop_after_one_retry(self, send):
+        send.return_value = self.answer(None)
+        status, obj = self.post()
+        self.assertEqual((status, send.call_count), (502, 2))
+        self.assertIn("EMPTY_REPLY", obj["error"])
+        self.assertNotIn("private", obj["error"])
+
+    @patch("sarvam.send")
+    def test_no_retry_on_refusal_or_unexpected_format(self, send):
+        for payload, code in [(self.answer(None, "content_filter"), "FILTERED"),
+                              ({"other":"private"}, "CHAT_FORMAT")]:
+            send.reset_mock()
+            send.return_value = payload
+            status, obj = self.post()
+            self.assertEqual((status, send.call_count), (502, 1))
+            self.assertIn(code, obj["error"])
+            self.assertNotIn("private", obj["error"])
+
+    @patch("sarvam.request.urlopen")
+    def test_non_json_is_distinct(self, post):
+        post.return_value = io.BytesIO(b"<html>private</html>")
+        status, obj = self.post()
+        self.assertEqual((status, post.call_count), (502, 1))
+        self.assertIn("NOT_JSON", obj["error"])
+        self.assertNotIn("private", obj["error"])
+
+    @patch("sarvam.send")
+    def test_no_retry_on_auth_or_quota_failure(self, send):
+        for status in (401, 402, 403, 429):
+            send.reset_mock()
+            send.side_effect = HTTPError(api.API, status, "error", {}, io.BytesIO(b"{}"))
+            self.assertIn(str(status), self.post()[1]["error"])
+            self.assertEqual(send.call_count, 1)

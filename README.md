@@ -19,6 +19,14 @@ Close the previous server with Ctrl+C. Run `python app.py --prompt-key` from thi
 
 An `invalid_api_key_error` means Sarvam rejected the key. A generic 403 can also come from an intermediary. If it persists, run `python check_live.py --prompt-key` to test without the browser. This uses credits if authenticated. Share only the error code and step that failed.
 
+### If Meet Kabir fails
+
+Stop the old server and check that the new terminal says **TeachBack 1.1**. Run `python check_live.py --meet --prompt-key` to test the opening question about Mealy vs Moore machines in Hinglish without the browser. Use the same key you use for the app. The command uses real credits.
+
+Kabir uses Sarvam 105B Conversations for dialogue and the flagship 105B for reviews. An empty, truncated or oversized reply can trigger one extra generation on the other model. A missing conversation model can also trigger one fallback. An authentication failure, declined request or rate limit does not cause an automatic retry.
+
+If the problem persists, share just the bracketed code. For example, `[EMPTY_REPLY]` means the service returned no visible text, `[REPLY_LIMIT]` means the model stopped at the token limit, and `[NOT_JSON]` means the server got something other than JSON. Never share your key.
+
 ## Try a one-minute lesson
 
 1. Choose **Mealy vs Moore machines** and **Hinglish**. Click **Meet Kabir**. Listen to the misconception.
@@ -54,7 +62,7 @@ These controls stay hidden until configured. Neither is needed for the core less
 ## Checks
 
 - `python -m unittest -v` runs offline tests with simulated responses.
-- `python check_live.py` starts a short Hindi lesson using real credits. Add `--all` for ten languages, up to 40 calls. Inspect the answers yourself. Script detection alone cannot distinguish Hindi from Marathi.
+- `python check_live.py` starts a short Hindi lesson using real credits. Add `--all` for ten languages, normally 40 calls plus any recovery attempts. Inspect the answers yourself. Script detection alone cannot distinguish Hindi from Marathi.
 - Test voice, uploads and translations separately in the browser. Optional services depend on account access. A successful offline test does not verify a live API.
 
 ## Privacy and limitations

@@ -8,9 +8,11 @@ import re
 import time
 import uuid
 import wave
-from urllib import request
+from urllib import error, request
 
 API = "https://api.sarvam.ai"
+DIALOGUE = "sarvam-105b-conversations"
+FLAGSHIP = "sarvam-105b"
 LANGUAGES = {
     "Hindi": ("hi-IN", "हिन्दी"), "Bengali": ("bn-IN", "বাংলা"),
     "Tamil": ("ta-IN", "தமிழ்"), "Telugu": ("te-IN", "తెలుగు"),
@@ -23,6 +25,14 @@ LANGUAGES = {
 
 class Invalid(ValueError):
     """Safe, local input feedback."""
+
+
+class ReplyError(RuntimeError):
+    """Safe diagnostic for an upstream reply. Never include raw provider text."""
+
+    def __init__(self, code, detail):
+        self.code = code
+        super().__init__(f"{detail} [{code}]")
 
 
 def read_key(prompt=False):
@@ -94,21 +104,75 @@ def send(path, key, payload=None, upload=None, managed=False):
     elif payload is not None:
         body = json.dumps(payload, ensure_ascii=False).encode()
         headers["Content-Type"] = "application/json"
-    headers["User-Agent"] = "TeachBack/1.0"
+    headers["User-Agent"] = "TeachBack/1.1"
+    headers["Accept"] = "application/json"
     req = request.Request(base + path, data=body, headers=headers)
     with request.urlopen(req, timeout=75) as response:
-        return json.load(response)
+        try:
+            return json.load(response)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise ReplyError("NOT_JSON", "Expected JSON from Sarvam. Check your network or sign-in page.") from None
 
 
-def chat(messages, key, model="sarvam-105b"):
-    payload = {"model": model, "messages": messages, "max_tokens": 2048}
-    if model == "sarvam-105b":
-        payload["reasoning_effort"] = "low"
-    response = send("/v2/chat/completions", key, payload)
-    text = response["choices"][0]["message"]["content"]
-    if not isinstance(text, str) or not text.strip() or len(text.strip()) > 2500:
-        raise RuntimeError
-    return text.strip()
+def _chat_text(response):
+    """Read only the visible answer, never reasoning, metadata or tool calls."""
+    if isinstance(response, dict) and "choices" not in response and "data" in response:
+        response = response["data"]
+    if not isinstance(response, dict) or response.get("error"):
+        raise ReplyError("CHAT_RESPONSE", "Sarvam did not return a chat completion.")
+    choices = response.get("choices")
+    if choices == []:
+        raise ReplyError("NO_CHOICES", "Sarvam returned no reply choices. Try again shortly.")
+    if not isinstance(choices, list) or not isinstance(choices[0], dict):
+        raise ReplyError("CHAT_FORMAT", "Sarvam returned an unexpected chat format.")
+    choice = choices[0]
+    reason = choice.get("finish_reason")
+    message = choice.get("message")
+    if reason == "content_filter" or (isinstance(message, dict) and message.get("refusal")):
+        raise ReplyError("FILTERED", "The model declined this request. Try rephrasing the topic.")
+    if reason == "length":
+        raise ReplyError("REPLY_LIMIT", "The model ran out of space for its answer. Try a shorter lesson.")
+    if reason in ("tool_calls", "function_call") or not isinstance(message, dict) or message.get("tool_calls"):
+        raise ReplyError("CHAT_MESSAGE", "Sarvam did not return a student message.")
+    text = message.get("content")
+    if isinstance(text, list):
+        text = "".join(part["text"] for part in text
+                       if isinstance(part, dict) and part.get("type") in ("text", "output_text")
+                       and isinstance(part.get("text"), str))
+    if text is not None and not isinstance(text, str):
+        raise ReplyError("CHAT_CONTENT", "Sarvam returned an unsupported answer format.")
+    text = (text or "").strip()
+    if not text:
+        raise ReplyError("EMPTY_REPLY", "Sarvam returned no visible answer. Try again shortly.")
+    if len(text) > 2500:
+        raise ReplyError("LONG_REPLY", "The answer was too long for this lesson. Try a narrower topic.")
+    return text
+
+
+def chat(messages, key, model=DIALOGUE):
+    # Bound automatic recovery to one extra generation. Do not retry auth failures,
+    # quota limits, refusals, network failures or non-chat responses.
+    def completion(selected):
+        payload = {"model": selected, "messages": messages, "max_tokens": 2048, "stream": False}
+        if selected == FLAGSHIP:
+            payload["reasoning_effort"] = None
+        return _chat_text(send("/v2/chat/completions", key, payload))
+
+    try:
+        return completion(model)
+    except ReplyError as exc:
+        if model not in (DIALOGUE, FLAGSHIP) or exc.code not in (
+                "EMPTY_REPLY", "NO_CHOICES", "REPLY_LIMIT", "LONG_REPLY"):
+            raise
+        reason = exc.code
+    except error.HTTPError as exc:
+        if model != DIALOGUE or exc.code != 404:
+            raise
+        exc.close()
+        reason = "MODEL_404"
+    alternate = FLAGSHIP if model == DIALOGUE else DIALOGUE
+    print(f"TeachBack: {model} [{reason}]. Trying {alternate} once.", flush=True)
+    return completion(alternate)
 
 
 def translate(text, lang, target, key):

@@ -29,15 +29,17 @@ def language_rule(lang):
 
 
 def make_messages(data):
-    topic, lang, turns = checked(data["topic"], 100), data["language"], data["turns"]
-    review = data["review"]
+    topic, lang, turns = checked(data.get("topic"), 100), data.get("language"), data.get("turns")
+    review = data.get("review")
     notes = data.get("notes", "")
-    if lang not in api.LANGUAGES or not isinstance(notes, str) or len(notes) > 6000:
-        raise ValueError
+    if not isinstance(lang, str) or lang not in api.LANGUAGES:
+        raise Invalid("Choose a supported lesson language.")
+    if not isinstance(notes, str) or len(notes) > 6000:
+        raise Invalid("Use up to 6,000 characters of reference notes.")
     if not isinstance(turns, list) or len(turns) > 19 or not isinstance(review, bool):
-        raise ValueError
+        raise Invalid("This lesson is out of sync. Refresh the page and start a new lesson.")
     if len(turns) % 2 != int(review) or (review and len(turns) < 3):
-        raise ValueError
+        raise Invalid("Submit your explanation and wait for Kabir to reply before continuing.")
     for turn in turns:
         checked(turn)
     instruction = (REVIEW if review else STUDENT) + " Plain text. " + language_rule(lang)
@@ -64,7 +66,8 @@ def lesson(data, key):
             info["focus"] = focus
         except (OSError, KeyError, TypeError, ValueError, RuntimeError):
             info["warning"] = "Prism unavailable. Kabir chose the follow-up."
-    return {"text": api.chat(messages, key), **info}
+    model = api.FLAGSHIP if data["review"] else api.DIALOGUE
+    return {"text": api.chat(messages, key, model), **info}
 
 
 def exam(data, key):
@@ -82,9 +85,11 @@ def exam(data, key):
 
 
 def operate(path, data, key):
-    lang = data["language"]
-    if lang not in api.LANGUAGES:
-        raise ValueError
+    if not isinstance(data, dict):
+        raise Invalid("Invalid request. Refresh TeachBack and try again.")
+    lang = data.get("language")
+    if not isinstance(lang, str) or lang not in api.LANGUAGES:
+        raise Invalid("Choose a supported lesson language.")
     if path == "/lesson":
         return lesson(data, key)
     if path == "/exam":
@@ -148,17 +153,30 @@ class Classroom(BaseHTTPRequestHandler):
                 else:
                     result = {"text": api.speech(raw, mime, lang, self.server.key, self.path == "/dictate")}
             elif mime == "application/json":
-                result = operate(self.path, json.loads(raw), self.server.key)
+                try:
+                    data = json.loads(raw)
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    raise Invalid("Incomplete lesson request. Refresh the page and try again.") from None
+                result = operate(self.path, data, self.server.key)
             else:
-                raise ValueError
+                raise Invalid("Unsupported request format. Open the address from the terminal.")
         except Invalid as exc:
             return self.reply(400, {"error": str(exc)})
+        except api.ReplyError as exc:
+            self.log_error("Sarvam reply failed [%s]", exc.code)
+            return self.reply(502, {"error": str(exc)})
         except error.HTTPError as exc:
             return self.reply(502, {"error": api.http_problem(exc)})
         except OSError:
             return self.reply(502, {"error": "Can't reach Sarvam. Check your connection and try again."})
-        except (ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError, EOFError, api.wave.Error):
-            return self.reply(400, {"error": "Could not process this response. Check the input and try again."})
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError, EOFError, api.wave.Error) as exc:
+            # Only report type and source line. Exception messages may contain private data.
+            frame = exc.__traceback__
+            while frame.tb_next and frame.tb_next.tb_frame.f_globals.get("__name__") in (__name__, api.__name__):
+                frame = frame.tb_next
+            code = f"{frame.tb_frame.f_code.co_name}-{frame.tb_lineno}-{type(exc).__name__}"
+            self.log_error("Request failed [%s]", code)
+            return self.reply(500, {"error": f"TeachBack couldn't complete this step. Report code [{code}]."})
         self.reply(200, result)
 
 
@@ -169,7 +187,7 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), Classroom) as server:
         server.key = key
         address = f"http://127.0.0.1:{server.server_port}/"
-        print("Open", address, "in your browser. Press Ctrl+C here to stop.", flush=True)
+        print("TeachBack 1.1 | Open", address, "in your browser. Press Ctrl+C here to stop.", flush=True)
         webbrowser.open(address)
         try:
             server.serve_forever()
