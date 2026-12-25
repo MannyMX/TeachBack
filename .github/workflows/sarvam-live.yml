@@ -1,0 +1,56 @@
+name: Sarvam live check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: teachback-live
+  cancel-in-progress: false
+
+jobs:
+  meet-kabir:
+    if: github.repository == 'MannyMX/TeachBack' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out TeachBack
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Test Meet Kabir in Hinglish (up to two Sarvam requests)
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.error import HTTPError
+          import app
+          import sarvam
+
+          if not os.environ.get("SARVAM_API_KEY", "").strip():
+              raise SystemExit("Missing SARVAM_API_KEY. Add it as a repository secret under Settings > Secrets and variables > Actions.")
+
+          key = sarvam.read_key()
+          data = dict(language="Hinglish", topic="Mealy vs Moore machines",
+                      notes="", turns=[], review=False)
+          try:
+              result = app.operate("/lesson", data, key)
+              if not result["text"].strip():
+                  raise SystemExit("FAIL [EMPTY_REPLY]")
+          except HTTPError as exc:
+              code = exc.code
+              key_rejected = "invalid_api_key_error" in sarvam.http_problem(exc)
+              reason = " API key rejected" if key_rejected else ""
+              raise SystemExit(f"FAIL [HTTP {code}]{reason}") from None
+          except sarvam.ReplyError as exc:
+              raise SystemExit(f"FAIL [{exc.code}]") from None
+          except OSError:
+              raise SystemExit("FAIL [NETWORK] Could not reach the Sarvam API.") from None
+          except Exception as exc:
+              raise SystemExit(f"FAIL [LOCAL {type(exc).__name__}]") from None
+          print("PASS - Meet Kabir received a non-empty reply from Sarvam.")
+          PY
