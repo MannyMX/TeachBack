@@ -13,6 +13,12 @@ Use Python 3.10 or newer, a current browser and a [Sarvam API key](https://indus
 3. Paste your key at the hidden terminal prompt and press Enter. Alternatively set the environment variable `SARVAM_API_KEY` before launching. Keep the key out of files, Git and browser code.
 4. Leave the terminal open. Use the browser tab that opens or the exact local URL printed in the terminal. Stop the app with Ctrl+C.
 
+### If Sarvam returns 403
+
+Close the previous server with Ctrl+C. Run `python app.py --prompt-key` from this folder. This ignores any old environment key for one session. Paste a complete API key from [Indus](https://indus.sarvam.ai/) at the hidden prompt, then open the newly printed address. Never paste the key into the command itself.
+
+An `invalid_api_key_error` means Sarvam rejected the key. A generic 403 can also come from an intermediary. If it persists, run `python check_live.py --prompt-key` to test without the browser. This uses credits if authenticated. Share only the error code and step that failed.
+
 ## Try a one-minute lesson
 
 1. Choose **Mealy vs Moore machines** and **Hinglish**. Click **Meet Kabir**. Listen to the misconception.

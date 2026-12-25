@@ -1,7 +1,5 @@
 """Optional live teaching check. No credentials are saved."""
 import argparse
-import getpass
-import os
 import sys
 from urllib.error import HTTPError
 import app
@@ -15,12 +13,11 @@ SCRIPTS = {"Hindi": "ऀॿ", "Bengali": "ঀ৿", "Tamil": "஀௿", "Telugu": 
 def main():
     parser = argparse.ArgumentParser(description="Use Sarvam credits for a short live lesson.")
     parser.add_argument("--all", action="store_true", help="Try all ten Indian languages.")
+    parser.add_argument("--prompt-key", action="store_true", help="Ignore SARVAM_API_KEY for this run.")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    key = (os.getenv("SARVAM_API_KEY") or getpass.getpass("Sarvam key (hidden): ")).strip()
-    if not key:
-        raise SystemExit("No key supplied.")
+    key = sarvam.read_key(args.prompt_key)
     failures = []
     for language in (SCRIPTS if args.all else ["Hindi"]):
         print("\nTesting", language, flush=True)
@@ -41,7 +38,7 @@ def main():
             if "warning" in follow:
                 failures.append(language + " (Prism unavailable)")
         except HTTPError as err:
-            failures.append(language + " HTTP " + str(err.code))
+            failures.append(language + " " + sarvam.http_problem(err))
             if err.code in (401, 402, 403, 429):
                 break
         except OSError:

@@ -1,5 +1,6 @@
 """Server-side Sarvam integrations. Never send the API key to a browser."""
 import base64
+import getpass
 import io
 import json
 import os
@@ -22,6 +23,44 @@ LANGUAGES = {
 
 class Invalid(ValueError):
     """Safe, local input feedback."""
+
+
+def read_key(prompt=False):
+    """Allow a one-session override without modifying the user's environment."""
+    key = "" if prompt else os.getenv("SARVAM_API_KEY", "").strip()
+    if key:
+        print("Using SARVAM_API_KEY from the environment. Use --prompt-key to override it.")
+    else:
+        key = getpass.getpass("Paste your Sarvam API key (hidden), then press Enter: ").strip()
+    if key[:1] in ("'", '"') and key[-1:] == key[:1]:
+        key = key[1:-1].strip()
+    key = re.sub(r"^(?:Bearer\s+|api-subscription-key:\s*)", "", key, flags=re.I).strip()
+    if not re.fullmatch(r"""[^\s"'\x00-\x1f\x7f]+""", key) or not key.isascii() or "..." in key:
+        raise SystemExit("Paste the full, unmasked key from Indus without spaces. Restart with --prompt-key.")
+    return key
+
+
+def http_problem(exc):
+    """Only return known codes and advice, never raw provider text or credentials."""
+    invalid_key = False
+    try:
+        data = json.loads(exc.read(16384))
+        invalid_key = data.get("error", {}).get("code") == "invalid_api_key_error"
+    except (ValueError, AttributeError, OSError, TypeError):
+        pass
+    finally:
+        exc.close()
+    if invalid_key:
+        return (f"Sarvam {exc.code} (invalid_api_key_error). The API key was rejected. "
+                "Restart with python app.py --prompt-key and paste a fresh key from Indus.")
+    tips = {
+        401: "Check your API key and account permissions.",
+        402: "Check your Sarvam credit balance.",
+        403: ("Access denied. Restart with python app.py --prompt-key to try a fresh Indus key. "
+              "If this persists, check the account and network with Sarvam support."),
+        429: "Wait a minute and retry."
+    }
+    return f"HTTP {exc.code}. " + tips.get(exc.code, "Check the input and try again.")
 
 
 def checked(value, limit=3000):
@@ -55,6 +94,7 @@ def send(path, key, payload=None, upload=None, managed=False):
     elif payload is not None:
         body = json.dumps(payload, ensure_ascii=False).encode()
         headers["Content-Type"] = "application/json"
+    headers["User-Agent"] = "TeachBack/1.0"
     req = request.Request(base + path, data=body, headers=headers)
     with request.urlopen(req, timeout=75) as response:
         return json.load(response)

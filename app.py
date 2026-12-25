@@ -1,5 +1,5 @@
 """A local teach-back exercise. Python 3.10+, no extra packages."""
-import getpass
+import argparse
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -154,9 +154,7 @@ class Classroom(BaseHTTPRequestHandler):
         except Invalid as exc:
             return self.reply(400, {"error": str(exc)})
         except error.HTTPError as exc:
-            tip = {401: "Restart and check the API key.", 403: "Check model access.",
-                   429: "Wait a minute and retry.", 402: "Check API credits."}
-            return self.reply(502, {"error": f"Sarvam returned {exc.code}. " + tip.get(exc.code, "Check the input and retry.")})
+            return self.reply(502, {"error": api.http_problem(exc)})
         except OSError:
             return self.reply(502, {"error": "Can't reach Sarvam. Check your connection and try again."})
         except (ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError, EOFError, api.wave.Error):
@@ -165,9 +163,9 @@ class Classroom(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    key = (os.getenv("SARVAM_API_KEY") or getpass.getpass("Paste Sarvam key (hidden), then press Enter: ")).strip()
-    if not key or not key.isascii() or not key.isprintable():
-        raise SystemExit("Please restart and enter a valid key.")
+    parser = argparse.ArgumentParser(description="Run TeachBack on this computer.")
+    parser.add_argument("--prompt-key", action="store_true", help="Ignore SARVAM_API_KEY for this run.")
+    key = api.read_key(parser.parse_args().prompt_key)
     with ThreadingHTTPServer(("127.0.0.1", 0), Classroom) as server:
         server.key = key
         address = f"http://127.0.0.1:{server.server_port}/"

@@ -1,6 +1,7 @@
 import io
 import json
 import unittest
+from urllib.error import HTTPError
 from unittest.mock import patch
 import app
 import sarvam as api
@@ -21,6 +22,32 @@ class LessonTests(unittest.TestCase):
             self.assertEqual(req.get_header("Api-subscription-key"), "offline-test")
             self.assertEqual(json.loads(req.data)["model"], "sarvam-105b")
             self.assertIn("Moore", reply)
+
+    @patch.dict("os.environ", {"SARVAM_API_KEY": "old-value"})
+    @patch("sarvam.getpass.getpass", return_value=' "Bearer fresh-value" ')
+    def test_hidden_prompt_overrides_environment(self, prompt):
+        self.assertEqual(api.read_key(prompt=True), "fresh-value")
+        prompt.assert_called_once()
+
+    @patch("sarvam.getpass.getpass", return_value="incomplete...key")
+    def test_reject_masked_key(self, prompt):
+        with self.assertRaises(SystemExit):
+            api.read_key(prompt=True)
+
+    def test_rejected_key_message_hides_sensitive_data(self):
+        body = b'{"error":{"code":"invalid_api_key_error","message":"secret-value"}}'
+        error = HTTPError(api.API, 403, "Forbidden", {}, io.BytesIO(body))
+        message = api.http_problem(error)
+        self.assertIn("invalid_api_key_error", message)
+        self.assertIn("--prompt-key", message)
+        self.assertNotIn("secret-value", message)
+
+    def test_unknown_403_does_not_claim_invalid_key(self):
+        error = HTTPError(api.API, 403, "Forbidden", {}, io.BytesIO(b"<html>internal data</html>"))
+        message = api.http_problem(error)
+        self.assertIn("403", message)
+        self.assertNotIn("invalid_api_key_error", message)
+        self.assertNotIn("internal data", message)
 
     def test_follow_up_and_review(self):
         self.lesson["turns"] = ["Kabir's misconception", "Only the state."]
