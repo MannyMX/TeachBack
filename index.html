@@ -1,56 +1,240 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TeachBack · Teach to learn</title>
-<link rel="stylesheet" href="/style.css">
-<main>
-<header><strong>TeachBack</strong><span id="meta">Teach to learn</span></header>
-<section id="welcome">
-<div class="hero"><div><small>REVERSE CLASSROOM</small>
-<h1>You teach.<br>Kabir learns.</h1></div>
-<svg viewBox="0 0 124 87" aria-hidden="true" fill="none" stroke="#1c382f" stroke-width="3">
-<path fill="#f6d36e" d="M9 68Q5 12 53 12Q97 10 97 70Q58 88 9 68Z"/>
-<path d="M49 15Q42 1 31 5M51 14Q56 1 69 3M42 64Q50 55 60 62"/>
-<circle cx="32" cy="43" r="15" fill="#fff"/><circle cx="70" cy="43" r="15" fill="#fff"/>
-<path d="M47 42H55M10 39L17 42M85 42L96 38"/><path stroke-width="7" stroke-linecap="round" d="M38 40v3M75 40v3"/>
-<text x="102" y="32" font-family="Georgia" font-size="34" fill="#b34020" stroke="none">?</text>
-</svg></div>
-<p>Kabir makes one mistake on purpose. Explain the fix in your own words, then put your student to the test.</p>
-<form id="start">
-<div class="row"><label>Lesson topic<input id="topic" maxlength="100" required value="Mealy vs Moore machines"></label>
-<label>Lesson language<select id="lang" required></select></label></div>
-<details><summary>Use your own notes</summary>
-<p class="hint">Paste a paragraph, dictate a short note or import a PDF, JPG or PNG. The file goes to Sarvam when you choose Read file.</p>
-<div class="row"><label>Notes language<select id="docLang"></select></label><label>File up to 5 MB<input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png"></label></div>
-<div class="tools"><button type="button" class="light" id="read">Read file</button><button type="button" class="light" id="dictate">Dictate notes</button></div>
-<label>Reference text<textarea id="notes" rows="5" maxlength="6000" placeholder="Review the extracted text here before starting."></textarea></label>
-</details>
-<button id="go" disabled>Meet Kabir →</button>
-</form>
-</section>
-<section id="lesson" hidden>
-<div class="tools"><b id="title"></b><button class="light" id="reset">New lesson</button></div>
-<div id="chat" aria-live="polite"></div>
-<form id="teach">
-<div id="compose"><label>Your explanation<textarea required maxlength="1500" rows="3" id="answer" placeholder="Kabir, think of it this way…"></textarea></label>
-<div class="tools"><button>Teach Kabir →</button><button type="button" class="light" id="speak">Speak instead</button></div></div>
-<div id="assess" hidden>
-<div class="tools"><button type="button" id="test" class="light">Test Kabir</button><button type="button" class="light" id="review">Review my teaching</button></div>
-<div id="exam" hidden><label>What should Kabir know by now?<input id="question" maxlength="500" placeholder="Give Kabir a new example to solve"></label>
-<button type="button" id="ask">Ask from memory</button></div></div>
-</form>
-<section id="finish" hidden>
-<div class="tools"><button id="save">Save lesson</button><button id="plan" class="light" hidden>3-day revision plan</button><a id="viva" href="/viva" target="_blank" rel="noopener" hidden>Live viva</a></div>
-<details><summary>Dub the review for a study partner</summary>
-<p class="hint">Content Studio uses extra credits for up to one minute of audio. Only the AI review is dubbed, using a preset voice. The link expires.</p>
-<label>Recap language<select id="dubLang"></select></label>
-<button id="dub">Create audio recap</button><a id="download" target="_blank" rel="noopener noreferrer" hidden>Open dubbed audio ↗</a>
-</details>
-</section>
-</section>
-<div role="status" id="status"></div>
-<footer>By Mayank Garg · Powered by Sarvam AI<br>Lesson content is sent to Sarvam. Avoid private information. Check answers against your notes.</footer>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>TeachBack · Classroom</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M2 6 15 10Q17 11 17 14V32L3 27Q2 26 2 24Z" fill="#4388ff"/>
+        <path d="M34 6 21 10Q19 11 19 14V32L33 27Q34 26 34 24Z" fill="#70beff"/>
+        <path d="M8 2 18 5 28 2V5L18 8 8 5Z" fill="#a2d7ff"/>
+        <path d="M7 14 11 18 7 20M29 14 25 18 29 20" fill="none" stroke="#081a37" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>TeachBack
+    </div>
+    <nav aria-label="Classroom navigation">
+      <a href="#workspace" class="current" aria-current="page"><i data-icon="panels"></i>Classroom</a>
+      <button id="topics" class="ghost"><i data-icon="library"></i>Topics</button>
+    </nav>
+    <div class="utilities">
+      <button id="help" class="ghost" aria-label="How it works" title="How it works"><i data-icon="help"></i><span>How it works</span></button>
+      <button id="full" class="ghost square" title="Full screen" aria-label="Full screen"><i data-icon="expand"></i></button>
+      <a class="ghost square" href="https://github.com/MannyMX/TeachBack" target="_blank" rel="noopener noreferrer" aria-label="TeachBack on GitHub" title="TeachBack on GitHub"><i data-icon="github"></i></a>
+    </div>
+  </div>
+</header>
+<main id="workspace">
+  <section class="panel sidebar" aria-label="Lesson controls">
+    <div class="bar">
+      <button class="tab active" id="setupTab" aria-pressed="true" aria-controls="setup"><i data-icon="sliders"></i><span id="setupLabel">Lesson setup</span></button>
+      <button class="tab" id="notesTab" aria-pressed="false" aria-controls="notesPane"><i data-icon="file"></i>Notes<span class="note-dot" hidden></span></button>
+      <button class="ghost square push" id="defaults" title="Reset lesson setup" aria-label="Reset lesson setup"><i data-icon="reset"></i></button>
+    </div>
+    <div class="side-scroll">
+      <section id="setup">
+        <form id="start">
+          <h1>New lesson</h1>
+          <p class="intro">Choose what you want to teach Kabir.</p>
+          <div class="field">
+            <label for="topic">Lesson topic</label>
+            <div class="input-box">
+              <i data-icon="book"></i>
+              <input id="topic" maxlength="100" required value="Mealy vs Moore machines" placeholder="Enter a topic" autocomplete="off">
+              <button class="ghost square" type="button" id="shuffle" aria-label="Suggest another topic" title="Suggest another topic"><i data-icon="shuffle"></i></button>
+            </div>
+            <div id="suggestions" class="chips" aria-label="Suggested topics"></div>
+          </div>
+          <div class="field">
+            <label for="lang">Lesson language</label>
+            <div class="input-box select-box"><i data-icon="languages"></i><select id="lang" required></select><i data-icon="down"></i></div>
+          </div>
+          <div class="field">
+            <div class="row label-row"><span>Reference notes</span><span class="optional">Optional</span></div>
+            <button type="button" id="drop" class="drop">
+              <span class="drop-icon"><i data-icon="upload"></i></span>
+              <span><strong id="dropTitle">Add your notes</strong><small id="dropHint">Drop a file, paste text or dictate</small></span>
+              <i data-icon="right"></i>
+            </button>
+          </div>
+        </form>
+        <section id="summary" hidden>
+          <div class="overline" id="summaryState">Current lesson</div>
+          <h1 id="title"></h1>
+          <div class="row subline"><i data-icon="languages"></i><span id="sessionLang"></span><span class="divider"></span><i data-icon="timer"></i><time id="timer">00:00</time></div>
+          <ol class="steps">
+            <li id="explainStep" class="now"><i data-icon="message"></i><div><b>Explain</b><p id="progress">Correct Kabir in your own words.</p></div></li>
+            <li id="testStep"><i data-icon="flask"></i><div><b>Test Kabir</b><p id="testHint">Ask him to apply your explanation.</p></div></li>
+            <li id="reviewStep"><i data-icon="checklist"></i><div><b>Review</b><p id="reviewHint">See what stuck and what to revisit.</p></div></li>
+          </ol>
+          <section id="finish" hidden>
+            <div class="tools">
+              <button class="primary" id="save"><i data-icon="download"></i>Save lesson</button>
+              <button id="plan" class="light" hidden>3-day revision plan</button>
+              <a id="viva" href="/viva" target="_blank" rel="noopener" hidden>Live viva</a>
+            </div>
+            <details><summary>Dub the review for a study partner</summary>
+              <p class="hint">Dubbing uses extra credits for up to a minute of audio. Only the AI review is dubbed, using a preset voice. The link expires.</p>
+              <label>Recap language<select id="dubLang"></select></label>
+              <button class="light" id="dub">Create audio recap</button>
+              <a id="download" target="_blank" rel="noopener noreferrer" hidden>Open dubbed audio ↗</a>
+            </details>
+          </section>
+        </section>
+      </section>
+      <section id="notesPane" hidden>
+        <h1>Reference notes</h1>
+        <div id="noteEditor">
+          <p class="intro">Paste your notes, record a short clip or import a document.</p>
+          <div class="field"><label for="docLang">Notes language</label><select id="docLang"></select></div>
+          <div class="field"><label for="file">Attach a PDF, JPG or PNG · 5 MB max</label><input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png"></div>
+          <div class="tools">
+            <button type="button" class="light" id="read"><i data-icon="scan"></i>Read file</button>
+            <button type="button" class="light" id="dictate"><i data-icon="mic"></i>Dictate notes</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="row label-row"><label for="notes">Reference text</label><small id="notesCount">0 / 6000</small></div>
+          <textarea id="notes" rows="7" maxlength="6000" placeholder="Paste or check your notes here before starting…"></textarea>
+        </div>
+        <p id="notesInfo" class="hint">Read file sends the document to Sarvam. Check the text before starting.</p>
+      </section>
+    </div>
+    <div class="side-bottom">
+      <button id="go" type="submit" form="start" class="primary wide" disabled><i data-icon="play"></i><span>Meet Kabir</span><kbd>Ctrl ↵</kbd></button>
+      <button id="notesBack" class="light wide" hidden><i data-icon="back"></i><span>Back to setup</span></button>
+      <button class="light wide" id="reset" hidden><i data-icon="plus"></i>New lesson</button>
+    </div>
+  </section>
+  <section class="panel classroom" aria-label="Conversation with Kabir">
+    <div class="bar">
+      <h2><i data-icon="message"></i>Conversation</h2>
+      <div class="push row"><span id="meta">Waiting to start</span>
+        <button class="ghost square" id="focus" hidden aria-pressed="false" aria-label="Expand conversation" title="Expand conversation"><i data-icon="focus"></i></button>
+      </div>
+    </div>
+    <div id="welcome">
+      <div class="welcome-content">
+        <svg class="kabir" role="img" aria-label="Kabir, a smiling robot studying an open book" viewBox="0 0 380 262" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="shell" x2=".25" y2="1">
+              <stop stop-color="#fff"/><stop offset=".48" stop-color="#dfedff"/><stop offset=".8" stop-color="#a8c8ff"/><stop offset="1" stop-color="#6398ed"/>
+            </linearGradient>
+            <linearGradient id="glass" x2=".3" y2="1">
+              <stop stop-color="#2a5089"/><stop offset=".45" stop-color="#12294e"/><stop offset="1" stop-color="#06142d"/>
+            </linearGradient>
+            <linearGradient id="blue" x2=".45" y2="1">
+              <stop stop-color="#72c2ff"/><stop offset=".33" stop-color="#458eff"/><stop offset="1" stop-color="#1949ca"/>
+            </linearGradient>
+            <linearGradient id="cover" x2=".7" y2="1">
+              <stop stop-color="#387bfc"/><stop offset="1" stop-color="#123baa"/>
+            </linearGradient>
+            <radialGradient id="shadow">
+              <stop stop-color="#02091d" stop-opacity=".85"/><stop offset="1" stop-color="#02091d" stop-opacity="0"/>
+            </radialGradient>
+            <path id="spark" d="M0-11Q1-1 10 0 1 1 0 11-1 1-10 0-1-1 0-11"/>
+            <g id="page">
+              <path d="M191 183Q169 165 113 161L119 214 190 236Z" fill="#a9c7ff"/>
+              <path d="M190 183Q171 163 121 156L123 202Z" fill="#f3f8ff"/>
+              <path d="M190 187Q154 168 106 166L116 223Q159 225 190 241Z" fill="url(#cover)" stroke="#669eff" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M129 183 164 191M131 191 153 196" stroke="#89bcff" stroke-linecap="round" stroke-width="3" opacity=".65"/>
+              <path d="M117 186C100 179 90 198 97 212Q100 220 113 220L124 217C137 212 134 196 126 195Q126 189 117 186Z" fill="url(#shell)" stroke="#80aaf0" stroke-width="1.4"/>
+              <path d="M115 197 126 195M117 207 128 205" stroke="#8aacde" stroke-width="2.3" stroke-linecap="round"/>
+            </g>
+          </defs>
+          <ellipse cx="190" cy="240" rx="116" ry="15" fill="url(#shadow)"/>
+          <g fill="#77b9ff">
+            <use href="#spark" x="76" y="79"/><use href="#spark" x="297" y="164"/>
+            <use href="#spark" transform="translate(252 25) scale(.58)"/>
+            <circle cx="62" cy="162" r="3"/><circle cx="120" cy="38" r="2.5"/><circle cx="320" cy="130" r="2"/>
+          </g>
+          <g fill="#f8be56">
+            <use href="#spark" transform="translate(84 181) scale(.68)"/>
+            <use href="#spark" transform="translate(287 106) scale(.7)"/>
+          </g>
+          <g transform="translate(302 58) rotate(12)">
+            <path d="M-17 16Q-25 11-25 0C-25-29 25-29 25 0Q24 23-6 20L-20 28Z" fill="url(#blue)" stroke="#66aeff" stroke-width="1.5"/>
+            <path d="M-7-6A7 6 0 1 1 4 0Q0 2 0 4" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
+            <circle cy="10" r="2.3" fill="white"/>
+          </g>
+          <path d="M127 206Q132 138 190 142T253 206" fill="url(#blue)"/>
+          <path d="M158 150Q190 181 222 150" fill="none" stroke="#122f68" stroke-width="12"/>
+          <g transform="rotate(-6 190 109)">
+            <path d="M190 65 190 29" stroke="#7fb9ff" stroke-width="6"/>
+            <circle cx="190" cy="26" r="11" fill="url(#blue)" stroke="#87cbff" stroke-width="2"/>
+            <ellipse cx="187" cy="22" rx="4" ry="2" fill="white"/>
+            <rect x="93" y="81" width="194" height="55" rx="22" fill="url(#blue)" stroke="#659bff" stroke-width="2"/>
+            <rect x="107" y="45" width="166" height="119" rx="54" fill="url(#shell)" stroke="#a6caff" stroke-width="2"/>
+            <path d="M129 68Q145 46 199 50" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
+            <rect x="120" y="64" width="140" height="89" rx="40" fill="#6592d7" stroke="#effaff" stroke-width="3"/>
+            <rect x="122" y="67" width="136" height="84" rx="39" fill="url(#glass)"/>
+            <path d="M134 93Q143 72 177 74" stroke="#96c7ff" stroke-opacity=".31" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <g fill="#60e3ff">
+              <rect x="154" y="94" width="13" height="25" rx="6.5"/>
+              <rect x="213" y="94" width="13" height="25" rx="6.5"/>
+            </g>
+            <path d="M181 121Q190 132 199 121" fill="none" stroke="#92ebff" stroke-width="4" stroke-linecap="round"/>
+            <path d="M145 122h8M227 122h8" fill="none" stroke="#579bff" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <use href="#page"/><use href="#page" transform="translate(380 0) scale(-1 1)"/>
+          <path d="M190 188V239" stroke="#8cb8ff" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <h2>You teach. <span>Kabir learns.</span></h2>
+        <p>Kabir will make a mistake on purpose. Explain the fix in your own words, then test what he learned.</p>
+        <div class="path" aria-label="Explain, then test, then review">
+          <span><i data-icon="message"></i>Explain</span><i data-icon="arrow"></i>
+          <span><i data-icon="flask"></i>Test</span><i data-icon="arrow"></i>
+          <span><i data-icon="checklist"></i>Review</span>
+        </div>
+      </div>
+    </div>
+    <section id="lesson" hidden>
+      <div id="chat" tabindex="0" aria-label="Lesson messages" aria-live="polite"></div>
+      <form id="teach">
+        <div id="assess" class="tools" hidden>
+          <button type="button" id="test" class="light" aria-expanded="false" aria-controls="exam"><i data-icon="flask"></i><span>Test Kabir</span></button>
+          <button type="button" class="light" id="review"><i data-icon="checklist"></i>Review my teaching</button>
+        </div>
+        <div id="exam" class="editor" hidden>
+          <label for="question">What should Kabir know by now?</label>
+          <input id="question" maxlength="500" placeholder="Give Kabir a new example to solve" autocomplete="off">
+          <div class="editor-bar"><button type="button" id="ask" class="primary">Ask from memory<i data-icon="arrow"></i></button></div>
+        </div>
+        <div id="compose" class="editor">
+          <textarea aria-label="Your explanation" required maxlength="1500" rows="3" id="answer" placeholder="Explain it to Kabir in your own words…"></textarea>
+          <div class="editor-bar">
+            <button type="button" class="ghost" id="speak"><i data-icon="mic"></i>Speak instead</button>
+            <span id="charCount">0 / 1500</span>
+            <button type="submit" class="primary" id="send" title="Teach Kabir (Ctrl + Enter)">Teach Kabir<i data-icon="send"></i></button>
+          </div>
+        </div>
+      </form>
+      <button id="viewReview" class="primary" hidden>View lesson options<i data-icon="arrow"></i></button>
+    </section>
+  </section>
 </main>
+<div role="status" id="status" aria-live="polite"></div>
+<footer><span>TeachBack <span class="muted">by Mayank Garg</span></span><span class="privacy">Avoid private information. Verify answers with your notes.</span><span class="powered"><i data-icon="wave"></i> Powered by Sarvam AI</span></footer>
+<dialog id="library" aria-labelledby="libraryHeading">
+  <div class="modal-title"><h2 id="libraryHeading">Choose a topic</h2><button class="ghost square close" aria-label="Close topics"><i data-icon="x"></i></button></div>
+  <div class="input-box"><i data-icon="search"></i><input type="search" aria-label="Search topics" id="search" placeholder="Find a topic…" autocomplete="off"></div>
+  <div id="results"></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideHeading">
+  <div class="modal-title"><h2 id="guideHeading">How it works</h2><button class="ghost square close" aria-label="Close help"><i data-icon="x"></i></button></div>
+  <ol>
+    <li><b>Choose a topic.</b> Add optional notes for context. Start with Meet Kabir.</li>
+    <li><b>Explain.</b> Find Kabir’s mistake and correct it by typing or speaking. Use Ctrl + Enter to submit. You can also listen to or translate his replies.</li>
+    <li><b>Test Kabir.</b> After your first explanation, ask a new question. The exam uses your explanations without your reference notes.</li>
+    <li><b>Review.</b> Finish the lesson to see gaps and save a copy of the conversation.</li>
+  </ol>
+  <p class="hint">Your lesson text and submitted files or recordings go to Sarvam. This tab keeps your lesson until you refresh or start over.</p>
+</dialog>
 <script src="/lesson.js"></script>
+</body>
 </html>

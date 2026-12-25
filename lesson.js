@@ -1,9 +1,56 @@
 'use strict';
 const el = id => document.getElementById(id);
 const lang = () => el('lang').value;
-const statusText = text => { el('status').textContent = text; };
-const state = { turns: [], record: [], report: '', busy: false };
+let dismiss;
+function statusText(text) {
+  clearTimeout(dismiss);
+  el('status').textContent = text;
+  if (text && !state.busy) dismiss = setTimeout(() => statusText(''), 6500);
+}
+const state = { turns: [], record: [], report: '', busy: false, tests: 0 };
 let config, recorder, timer;
+
+// All icons are local so the classroom can load without a CDN.
+const icons = {
+  panels:'M3 5h18v14H3z M3 9h18M10 9v10',
+  library:'M4 4v16M8 4v16M12 6v14M16 4l4 15',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.3c-1.4 1-2 1.3-2 2.7M12 17h.01',
+  expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',
+  collapse:'M9 3v6H3M15 3v6h6M21 15h-6v6M3 15h6v6',
+  github:'M9 22v-3c-4 1.5-4-2-6-2.5M15 22v-3.8c0-1-.2-1.6-.7-2 3.1-.4 6.7-1.5 6.7-7 0-1.5-.5-2.8-1.5-3.7.1-.7.3-2-.2-3.5-1.1 0-2.6.5-4 1.6a12 12 0 0 0-6.6 0C7.3 2.5 5.8 2 4.7 2c-.5 1.5-.3 2.8-.2 3.5C3.5 6.4 3 7.7 3 9.2c0 5.5 3.6 6.6 6.7 7-.5.4-.7 1-.7 2V22',
+  sliders:'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+  file:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h5',
+  reset:'M3 4v6h6M3.5 9a9 9 0 1 1 .4 7',
+  book:'M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1zM12 6v14',
+  shuffle:'M3 6h2c7 0 7 12 14 12h2M18 15l3 3-3 3M3 18h2q2 0 5-4M14 9q2-3 5-3h2M18 3l3 3-3 3',
+  languages:'M2 5h12M8 2v3M12 5Q10 13 3 16M5 8q1 4 6 6M12 21l5-12 5 12M14 17h6',
+  down:'m6 9 6 6 6-6', right:'m9 6 6 6-6 6', back:'M20 12H4m7-7-7 7 7 7',
+  upload:'M12 16V3M6 9l6-6 6 6M4 15v5h16v-5',
+  download:'M12 3v12M6 9l6 6 6-6M4 16v5h16v-5',
+  timer:'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4M12 14l3-4M18 8l2-2',
+  message:'M21 14a4 4 0 0 1-4 4H9l-6 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5',
+  flask:'M8 3h8M10 3v6l-6 10q-1 2 1.5 2h13q2.5 0 1.5-2L14 9V3M7 14h10',
+  checklist:'M8 5H5v16h14V5h-3M9 3h6v4H9zM9 14l2 2 4-5',
+  scan:'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M3 12h18',
+  mic:'M9 5a3 3 0 1 1 6 0v6a3 3 0 1 1-6 0zM5 11a7 7 0 1 0 14 0M12 18v4',
+  play:'M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z',
+  plus:'M5 12h14M12 5v14', focus:'M14 4h6v6M20 4l-7 7M4 14v6h6M4 20l7-7',
+  arrow:'M4 12h16M13 5l7 7-7 7', send:'M3 3l19 9L3 21l3-9zM6 12h16',
+  wave:'M2 10v4M6 6v12M10 2v20M14 7v10M18 5v14M22 10v4',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6', x:'M6 6l12 12M6 18 18 6',
+  user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+  bot:'M4 7h16v12H4zM12 7V3M9 12v2M15 12v2M2 12v3M22 12v3'
+};
+function drawIcon(node, name) {
+  node.setAttribute('aria-hidden','true');
+  node.innerHTML = `<svg viewBox="0 0 24 24" fill="${name === 'play' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
+}
+document.querySelectorAll('[data-icon]').forEach(node => drawIcon(node, node.dataset.icon));
+function withIcon(target, name) {
+  const icon = document.createElement('i');
+  drawIcon(icon, name);
+  target.prepend(icon);
+}
 
 function options(select, skip, preferred) {
   select.replaceChildren();
@@ -25,20 +72,24 @@ async function request(path, args, file, language) {
 
 function lock(locked) {
   document.querySelectorAll('button, textarea, select, input').forEach(x => x.disabled = locked);
+  if (!config) el('go').disabled = true;
 }
 async function run(label, action) {
   if (state.busy) return;
   state.busy = true;
   lock(true);
   statusText(label);
+  el('status').classList.add('busy');
+  let message;
   try {
-    const message = await action();
-    statusText(message || '');
+    message = await action();
   } catch (e) {
-    statusText(e.message);
+    message = e.message;
   } finally {
     state.busy = false;
     lock(false);
+    el('status').classList.remove('busy');
+    statusText(message || '');
   }
 }
 
@@ -51,12 +102,192 @@ function button(container, title, fn) {
   return b;
 }
 
+const topics = {
+  'Computer science': ['Binary search', 'Mealy vs Moore machines', 'Time complexity', 'Sequence detectors', 'Recursion', 'Database indexing'],
+  'Math & machine learning': ['Gradient descent', 'Conditional probability', 'Linear regression', 'Matrix multiplication'],
+  'Science': ['Ohm’s law', 'Conservation of energy', 'Photosynthesis', 'DNA replication'],
+  'Everyday concepts': ['Compound interest', 'Supply and demand', 'How GPS works', 'Why the sky is blue']
+};
+function showNotes(open) {
+  const started = state.turns.length > 0;
+  el('setup').hidden = open;
+  el('notesPane').hidden = !open;
+  el('notesBack').hidden = !open;
+  el('go').hidden = open || started;
+  el('reset').hidden = open || !started;
+  for (const [id, active] of [['setupTab',!open],['notesTab',open]]) {
+    el(id).classList.toggle('active', active);
+    el(id).setAttribute('aria-pressed', String(active));
+  }
+  document.querySelector('.side-scroll').scrollTop = 0;
+}
+function counts() {
+  const notes = el('notes').value.trim();
+  document.querySelector('.note-dot').hidden = !notes;
+  el('notesCount').textContent = el('notes').value.length + ' / 6000';
+  el('charCount').textContent = el('answer').value.length + ' / 1500';
+  el('dropTitle').textContent = notes ? 'Review your notes' : 'Add your notes';
+  el('dropHint').textContent = notes ? notes.length + ' characters attached' : 'Drop a file, paste text or dictate';
+}
+el('notes').oninput = el('answer').oninput = counts;
+el('setupTab').onclick = el('notesBack').onclick = () => showNotes(false);
+el('notesTab').onclick = el('drop').onclick = () => showNotes(true);
+el('drop').ondragover = e => {
+  e.preventDefault();
+  if (!state.busy) el('drop').classList.add('dragging');
+};
+el('drop').ondragleave = () => el('drop').classList.remove('dragging');
+el('drop').ondrop = e => {
+  e.preventDefault();
+  el('drop').classList.remove('dragging');
+  if (state.busy) return;
+  const files = e.dataTransfer.files;
+  if (files.length !== 1 || files[0].size > 5000000 || !/\.(pdf|png|jpe?g)$/i.test(files[0].name)) {
+    return statusText('Drop one PDF, PNG or JPEG up to 5 MB.');
+  }
+  el('file').files = files;
+  showNotes(true);
+  el('read').focus();
+  statusText('Choose the notes language, then select Read file.');
+};
+el('defaults').onclick = () => {
+  if ((el('notes').value || el('file').files.length) && !confirm('Reset lesson setup and clear your notes?')) return;
+  el('start').reset();
+  if (config) {
+    el('lang').value = 'Hinglish';
+    el('docLang').value = 'English';
+  }
+  el('notes').value = el('file').value = '';
+  counts();
+  showNotes(false);
+  statusText('');
+};
+
+function chooseTopic(topic) {
+  if (el('library').open) el('library').close();
+  showNotes(false);
+  el('topic').value = topic;
+  el('topic').focus();
+}
+function searchTopics() {
+  const query = el('search').value.trim().toLowerCase();
+  const results = el('results');
+  results.replaceChildren();
+  for (const [category, list] of Object.entries(topics)) {
+    const matches = list.filter(t => (category + ' ' + t).toLowerCase().includes(query));
+    if (!matches.length) continue;
+    const title = document.createElement('h3');
+    title.textContent = category;
+    results.append(title);
+    matches.forEach(topic => button(results, topic, () => chooseTopic(topic)));
+  }
+  if (!results.childElementCount) {
+    results.textContent = 'No matches. You can type any topic in Lesson setup.';
+  }
+}
+el('search').oninput = searchTopics;
+el('topics').onclick = () => {
+  el('search').value = '';
+  searchTopics();
+  el('library').showModal();
+  el('search').focus();
+};
+el('help').onclick = () => el('guide').showModal();
+document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
+for (const topic of Object.values(topics).slice(0,3).map(group => group[0])) {
+  button(el('suggestions'), topic, () => chooseTopic(topic));
+}
+el('shuffle').onclick = () => {
+  const choices = Object.values(topics).flat().filter(topic => topic !== el('topic').value);
+  chooseTopic(choices[Math.floor(Math.random() * choices.length)]);
+};
+
+function iconToggle(id, active, label, name) {
+  const control = el(id);
+  control.title = label;
+  control.setAttribute('aria-label', label);
+  control.setAttribute('aria-pressed', String(active));
+  drawIcon(control.querySelector('i'), active ? 'collapse' : name);
+}
+function focusMode(active) {
+  document.body.classList.toggle('focused', active);
+  iconToggle('focus', active, active ? 'Show lesson details' : 'Expand conversation', 'focus');
+}
+el('focus').onclick = () => focusMode(!document.body.classList.contains('focused'));
+el('full').hidden = !document.fullscreenEnabled;
+el('full').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    statusText('Full screen is unavailable in this browser.');
+  }
+};
+document.onfullscreenchange = () => {
+  const on = Boolean(document.fullscreenElement);
+  iconToggle('full', on, on ? 'Exit full screen' : 'Full screen', 'expand');
+};
+document.addEventListener('keydown', e => {
+  if (state.busy || document.querySelector('dialog[open]')) return;
+  if (e.key === 'Escape' && document.body.classList.contains('focused')) focusMode(false);
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.repeat) {
+    e.preventDefault();
+    if (!el('go').hidden) el('go').click();
+    else if (!el('teach').hidden && !el('lesson').hidden) {
+      if (!el('exam').hidden) el('ask').click();
+      else if (!el('compose').hidden) el('send').click();
+    }
+  }
+});
+
+function startClassroom() {
+  document.body.classList.add('in-lesson');
+  for (const id of ['welcome','start','topics','defaults','noteEditor']) el(id).hidden = true;
+  for (const id of ['lesson','summary','focus']) el(id).hidden = false;
+  el('title').textContent = payload().topic;
+  el('sessionLang').textContent = lang();
+  el('setupLabel').textContent = 'Lesson';
+  el('notesBack').querySelector('span').textContent = 'Back to lesson';
+  el('notes').readOnly = true;
+  el('notes').placeholder = 'No notes were added to this lesson.';
+  el('notesInfo').textContent = 'Start a new lesson to change your reference notes.';
+  showNotes(false);
+  const start = Date.now();
+  state.clock = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - start) / 1000);
+    el('timer').textContent = [Math.floor(elapsed / 60), elapsed % 60].map(v => String(v).padStart(2, '0')).join(':');
+  }, 1000);
+  if (matchMedia('(max-width: 860px)').matches) window.scrollTo(0,0);
+}
+function progress() {
+  const explanations = Math.floor(state.turns.length / 2);
+  if (explanations) {
+    el('progress').textContent = explanations + (explanations === 1 ? ' explanation shared.' : ' explanations shared.');
+  }
+  if (state.tests) el('testHint').textContent = state.tests + (state.tests === 1 ? ' question answered.' : ' questions answered.');
+  for (const [i, id] of ['explainStep','testStep','reviewStep'].entries()) {
+    const done = [explanations, state.tests, state.report];
+    const next = !explanations ? 0 : state.tests ? 2 : 1;
+    el(id).classList.toggle('done', Boolean(done[i]));
+    el(id).classList.toggle('now', !state.report && i === next);
+  }
+}
+function showTest(open) {
+  el('exam').hidden = !open;
+  el('compose').hidden = open || state.turns.length >= 19;
+  el('answer').required = !el('compose').hidden;
+  el('test').setAttribute('aria-expanded', String(open));
+  el('test').querySelector('span').textContent = open ? 'Cancel test' : 'Test Kabir';
+  if (open) el('question').focus();
+}
+
 function bubble(name, text, style = '') {
   state.record.push(name + '\n' + text);
   const card = document.createElement('aside');
   card.className = style;
   const tag = document.createElement('b');
   tag.textContent = name;
+  withIcon(tag, ({human:'user',report:'checklist',exam:'flask'})[style] || 'bot');
   const words = document.createElement('div');
   words.textContent = text;
   words.lang = config.languages[lang()][0];
@@ -66,7 +297,7 @@ function bubble(name, text, style = '') {
     tools.className = 'tools';
     card.append(tools);
     let player;
-    button(tools, '▷ Listen', () => run('Voicing the answer…', async () => {
+    withIcon(button(tools, 'Listen', () => run('Voicing the answer…', async () => {
       if (!player) {
         const data = await request('listen', {text});
         player = new Audio('data:audio/wav;base64,' + data.audio);
@@ -76,7 +307,7 @@ function bubble(name, text, style = '') {
       document.querySelectorAll('audio').forEach(a => a.pause());
       player.currentTime = 0;
       await player.play();
-    }));
+    })), 'play');
     const select = document.createElement('select');
     select.setAttribute('aria-label','Translation language');
     options(select, lang(), lang() === 'English' ? 'Hindi' : 'English');
@@ -90,7 +321,10 @@ function bubble(name, text, style = '') {
     }));
   }
   el('chat').append(card);
-  card.scrollIntoView({block:'center',behavior:'smooth'});
+  requestAnimationFrame(() => {
+    const chat = el('chat');
+    chat.scrollTop += card.getBoundingClientRect().top - chat.getBoundingClientRect().top - 12;
+  });
 }
 
 function payload() {
@@ -105,12 +339,17 @@ function step(review=false) {
   run(review ? 'Reviewing your teaching…' : 'Kabir is thinking…', async () => {
     const next = first || review ? state.turns : [...state.turns,answer];
     const data = await request('lesson', {...payload(),turns:next,review});
-    el('welcome').hidden = true;
-    el('lesson').hidden = false;
-    el('title').textContent = payload().topic+' · '+lang();
     if (!first && !review) bubble('You',answer,'human');
     if (review) {
       state.report = data.text;
+      clearInterval(state.clock);
+      focusMode(false);
+      showNotes(false);
+      el('focus').hidden = true;
+      el('summaryState').textContent = 'Lesson complete';
+      el('reviewHint').textContent = 'Your teaching review is in the conversation.';
+      if (!state.tests) el('testHint').textContent = 'No test questions asked.';
+      el('viewReview').hidden = false;
       bubble('Teaching review',data.text,'report');
       el('teach').hidden = true;
       el('finish').hidden = false;
@@ -120,12 +359,15 @@ function step(review=false) {
       el('meta').textContent = 'Lesson complete';
     } else {
       state.turns = [...next, data.text];
+      if (first) startClassroom();
       bubble('Kabir · '+(data.focus || 'Student'),data.text);
       el('answer').value = '';
       el('assess').hidden = state.turns.length < 3;
-      el('compose').hidden = state.turns.length >= 19;
+      showTest(false);
       el('meta').textContent = 'Round '+Math.ceil(state.turns.length/2);
     }
+    progress();
+    counts();
     return data.warning;
   });
 }
@@ -137,7 +379,7 @@ async function record(id, target, language) {
     return;
   }
   if (state.busy) return;
-  const oldLabel = control.textContent;
+  const oldLabel = Array.from(control.childNodes);
   let stream;
   try {
     state.busy = true;
@@ -151,7 +393,7 @@ async function record(id, target, language) {
       clearInterval(timer);
       stream.getTracks().forEach(t=>t.stop());
       const audio = new Blob(chunks,{type:recorder.mimeType.split(';')[0]});
-      control.textContent = oldLabel;
+      control.replaceChildren(...oldLabel);
       control.classList.remove('recording');
       state.busy = false;
       lock(false);
@@ -161,6 +403,7 @@ async function record(id, target, language) {
         const field = el(target);
         const joined = (field.value+' '+text).trim();
         field.value = joined.slice(0,field.maxLength);
+        counts();
         return joined.length > field.maxLength ? 'Text shortened to fit. Review before sending.' : 'Check the transcript before sending.';
       });
     };
@@ -191,13 +434,28 @@ el('read').onclick = () => {
   run('Reading your document…', async () => {
     const data = await request('notes',{},file,el('docLang').value);
     el('notes').value = data.text;
+    counts();
     return data.partial ? 'Partial text only. Check the notes before starting.' : 'Check your notes before you start.';
   });
 };
-el('start').onsubmit = el('teach').onsubmit = e => {e.preventDefault();step();};
+el('start').onsubmit = e => {
+  e.preventDefault();
+  if (config && !state.turns.length) step();
+};
+el('teach').onsubmit = e => {
+  e.preventDefault();
+  if (!el('exam').hidden) el('ask').click();
+  else if (!el('compose').hidden) step();
+};
 el('review').onclick = () => step(true);
-el('reset').onclick = () => location.reload();
-el('test').onclick = () => {el('exam').hidden = !el('exam').hidden; if (!el('exam').hidden) el('question').focus();};
+el('reset').onclick = () => {
+  if (confirm('Start a new lesson? This will clear your current conversation.')) location.reload();
+};
+el('test').onclick = () => showTest(el('exam').hidden);
+el('viewReview').onclick = () => {
+  showNotes(false);
+  el('finish').scrollIntoView({block:'center'});
+};
 el('ask').onclick = () => run('Kabir is taking the test…',async () => {
   const question = el('question').value.trim();
   if (!question) return 'Enter a test question.';
@@ -205,11 +463,13 @@ el('ask').onclick = () => run('Kabir is taking the test…',async () => {
   bubble('Your test',question,'human');
   bubble('Kabir · From memory',text,'exam');
   el('question').value = '';
-  el('exam').hidden = true;
+  state.tests++;
+  showTest(false);
+  progress();
 });
 el('save').onclick = () => {
   const a = document.createElement('a');
-  const blob = new Blob(['TeachBack · '+el('title').textContent+'\n\n'+state.record.join('\n\n')],{type:'text/plain;charset=utf-8'});
+  const blob = new Blob(['TeachBack · '+el('title').textContent+' · '+lang()+'\n\n'+state.record.join('\n\n')],{type:'text/plain;charset=utf-8'});
   a.href = URL.createObjectURL(blob);
   a.download = 'TeachBack-lesson.txt';
   a.click();
