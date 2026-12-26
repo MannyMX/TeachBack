@@ -28,5 +28,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 6 --retry-connrefused "http://127.0.0.1:$PORT/healthz" | grep -q '"ok": true'
-          curl -fsS "http://127.0.0.1:$PORT/" | grep -q 'Meet Kabir'
+          curl -fsS "http://127.0.0.1:$PORT/" -o "$RUNNER_TEMP/classroom.html"
+          grep -q 'Explore subtopics' "$RUNNER_TEMP/classroom.html"
+          grep -q 'Quick Teach' "$RUNNER_TEMP/classroom.html"
           curl -fsS "http://127.0.0.1:$PORT/config" | grep -q '"hosted": true'
