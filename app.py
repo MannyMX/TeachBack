@@ -170,6 +170,27 @@ def operate(path, data, key):
     raise ValueError
 
 
+FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/lesson.js": ("lesson.js", "text/javascript"),
+         "/style.css": ("style.css", "text/css")}
+UPLOADS = {"/notes", "/speak", "/dictate"}
+
+
+def process(path, raw, mime, language, key):
+    if path in UPLOADS:
+        if language not in api.LANGUAGES:
+            raise Invalid("Choose a supported language.")
+        if path == "/notes":
+            return api.extract(raw, mime, language, key)
+        return {"text": api.speech(raw, mime, language, key, path == "/dictate")}
+    if mime != "application/json":
+        raise Invalid("Unsupported request format.")
+    try:
+        data = json.loads(raw)
+    except (ValueError, RecursionError):
+        raise Invalid("Incomplete lesson request. Refresh the page and try again.") from None
+    return operate(path, data, key)
+
+
 class Classroom(BaseHTTPRequestHandler):
     def reply(self, status, obj, mime="application/json"):
         content = obj if isinstance(obj, bytes) else json.dumps(obj).encode()
@@ -183,10 +204,8 @@ class Classroom(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self):
-        files = {"/": ("index.html", "text/html; charset=utf-8"), "/lesson.js": ("lesson.js", "text/javascript"),
-                 "/style.css": ("style.css", "text/css")}
-        if self.path in files:
-            name, mime = files[self.path]
+        if self.path in FILES:
+            name, mime = FILES[self.path]
             self.reply(200, (ROOT / name).read_bytes(), mime)
         elif self.path == "/config":
             self.reply(200, {"languages": api.LANGUAGES, "voice": WIDGET.exists(),
@@ -203,26 +222,11 @@ class Classroom(BaseHTTPRequestHandler):
         try:
             size = int(self.headers["Content-Length"])
             mime = self.headers.get_content_type()
-            upload = self.path in ("/notes", "/speak", "/dictate")
+            upload = self.path in UPLOADS
             if not 0 < size <= (5000000 if upload else 360000):
                 raise Invalid("File too large. Use a shorter clip or a document under 5 MB.")
             raw = self.rfile.read(size)
-            if upload:
-                lang = self.headers.get("X-Language")
-                if lang not in api.LANGUAGES:
-                    raise ValueError
-                if self.path == "/notes":
-                    result = api.extract(raw, mime, lang, self.server.key)
-                else:
-                    result = {"text": api.speech(raw, mime, lang, self.server.key, self.path == "/dictate")}
-            elif mime == "application/json":
-                try:
-                    data = json.loads(raw)
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    raise Invalid("Incomplete lesson request. Refresh the page and try again.") from None
-                result = operate(self.path, data, self.server.key)
-            else:
-                raise Invalid("Unsupported request format. Open the address from the terminal.")
+            result = process(self.path, raw, mime, self.headers.get("X-Language"), self.server.key)
         except Invalid as exc:
             return self.reply(400, {"error": str(exc)})
         except api.ReplyError as exc:

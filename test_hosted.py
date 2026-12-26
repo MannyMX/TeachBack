@@ -1,0 +1,109 @@
+"""Render entry point checks. No external requests or actual credentials."""
+import io
+import json
+import os
+import unittest
+from unittest.mock import patch
+from wsgiref.util import setup_testing_defaults
+from wsgiref.validate import validator
+
+import hosted
+
+HOST = "demo.onrender.com"
+
+
+class HostingTests(unittest.TestCase):
+    def setUp(self):
+        for replacement in (patch.dict(os.environ, SARVAM_API_KEY="private-test-value",
+                                       RENDER_EXTERNAL_HOSTNAME=HOST),
+                            patch.object(hosted, "limits", hosted.Limits()),
+                            patch("sarvam.send", side_effect=AssertionError("Unexpected API call"))):
+            replacement.start()
+            self.addCleanup(replacement.stop)
+        self.session = self.call("/config")[1]["session"]
+
+    def call(self, path, data=None, **headers):
+        env = {}
+        setup_testing_defaults(env)
+        raw = data if isinstance(data, bytes) else json.dumps(data).encode()
+        env.update(REQUEST_METHOD="GET" if data is None else "POST", QUERY_STRING="",
+                   PATH_INFO=path, HTTP_HOST=HOST, HTTP_ORIGIN="https://" + HOST,
+                   HTTP_X_TEACHBACK_SESSION=getattr(self, "session", ""),
+                   CONTENT_LENGTH=str(len(raw)), CONTENT_TYPE="application/json")
+        env["wsgi.input"] = io.BytesIO(raw)
+        env.update(headers)
+        response = []
+        def start(status, fields):
+            response.extend([int(status.split()[0]), dict(fields)])
+        result = validator(hosted.application)(env, start)
+        try:
+            body = b"".join(result)
+        finally:
+            result.close()
+        code, fields = response
+        self.assertNotIn(b"private-test-value", body)
+        self.assertEqual(fields["Cache-Control"], "no-store")
+        self.assertEqual(int(fields["Content-Length"]), len(body))
+        return code, json.loads(body) if fields["Content-Type"] == "application/json" else body
+
+    def test_health_and_missing_config(self):
+        self.assertEqual(self.call("/healthz"), (200, {"ok": True}))
+        for name in ("SARVAM_API_KEY", "RENDER_EXTERNAL_HOSTNAME"):
+            with patch.dict(os.environ, {name: ""}):
+                self.assertEqual(self.call("/healthz")[0], 503)
+                self.assertEqual(self.call("/lesson", {})[0], 503)
+
+    def test_public_files(self):
+        for path in ("/", "/lesson.js", "/style.css"):
+            self.assertEqual(self.call(path)[0], 200)
+        config = self.call("/config")[1]
+        self.assertTrue(config["hosted"])
+        self.assertEqual(len(config["languages"]), 12)
+        for path in ("/.env", "/app.py", "/hosted.py", "/viva", "/../../sarvam.py"):
+            self.assertEqual(self.call(path)[0], 404)
+        for path in ("/plan", "/dub", "/export", "/other"):
+            self.assertEqual(self.call(path, {})[0], 404)
+
+    def test_origin_session_and_size(self):
+        for args in ({"HTTP_ORIGIN": ""}, {"HTTP_ORIGIN": "https://elsewhere.example"},
+                     {"HTTP_HOST": "elsewhere.example"}, {"HTTP_X_TEACHBACK_SESSION": ""}):
+            self.assertEqual(self.call("/lesson", {}, **args)[0], 403)
+        self.assertEqual(self.call("/notes", b"x", CONTENT_LENGTH="5000001")[0], 413)
+        self.assertEqual(self.call("/lesson", b"x", CONTENT_LENGTH="360001")[0], 413)
+        self.assertEqual(self.call("/lesson", b"invalid")[0], 400)
+
+    @patch("sarvam.chat", return_value="A question")
+    def test_public_teaching(self, chat):
+        data = dict(language="Hinglish", topic="Logic", turns=[], review=False)
+        self.assertEqual(self.call("/lesson", data), (200, {"text": "A question"}))
+        self.assertEqual(chat.call_args.args[1], "private-test-value")
+        chat.side_effect = RuntimeError("private-test-value")
+        self.assertEqual(self.call("/lesson", data)[0], 502)
+
+    @patch("sarvam.speech", return_value="Transcript")
+    def test_recording(self, speech):
+        self.assertEqual(self.call("/speak", b"clip", CONTENT_TYPE="audio/webm; codecs=opus",
+                                   HTTP_X_LANGUAGE="Hindi"), (200, {"text": "Transcript"}))
+        speech.assert_called_once_with(b"clip", "audio/webm", "Hindi", "private-test-value", False)
+
+    @patch("sarvam.extract", return_value={"text": "Notes"})
+    def test_document_limit(self, extract):
+        for expected in [200, 200, 429]:
+            self.assertEqual(self.call("/notes", b"%PDF", CONTENT_TYPE="application/pdf",
+                                       HTTP_X_LANGUAGE="English")[0], expected)
+        self.assertEqual(extract.call_count, 2)
+
+    @patch("hosted.time.monotonic", return_value=100)
+    def test_rolling_limits(self, clock):
+        limits = hosted.Limits()
+        for _ in range(20):
+            token = limits.issue()
+            for _ in range(15):
+                self.assertIsNone(limits.reserve(token, "/lesson"))
+            self.assertEqual(limits.reserve(token, "/lesson")[0], 429)
+        clock.return_value += 61
+        self.assertEqual(limits.reserve(limits.issue(), "/lesson")[0], 429)
+        clock.return_value += 3600
+        self.assertIsNone(limits.reserve(token, "/lesson"))
+        clock.return_value += 3600
+        self.assertEqual(limits.reserve(token, "/lesson")[0], 403)

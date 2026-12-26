@@ -1,0 +1,32 @@
+name: Hosting check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check Render build and start a local demo
+        env:
+          SARVAM_API_KEY: dummy-offline-test
+          RENDER_EXTERNAL_HOSTNAME: demo.onrender.com
+          PORT: '10000'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hosting"
+          source "$RUNNER_TEMP/hosting/bin/activate"
+          pip install -r requirements.txt
+          python -m unittest -q
+          gunicorn --check-config hosted:application
+          gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 180 hosted:application &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 6 --retry-connrefused "http://127.0.0.1:$PORT/healthz" | grep -q '"ok": true'
+          curl -fsS "http://127.0.0.1:$PORT/" | grep -q 'Meet Kabir'
+          curl -fsS "http://127.0.0.1:$PORT/config" | grep -q '"hosted": true'

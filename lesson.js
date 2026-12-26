@@ -65,8 +65,11 @@ function options(select, skip, preferred) {
 async function request(path, args, file, language) {
   const init = file ? {headers: {'X-Language': language}, body: file} :
     {headers: {'Content-Type':'application/json'}, body:JSON.stringify({language:lang(), ...args})};
+  if (config?.session) init.headers['X-TeachBack-Session'] = config.session;
   const r = await fetch('/'+path, {method:'POST', ...init});
-  const data = await r.json();
+  let data;
+  try { data = await r.json(); }
+  catch { throw Error('Server unavailable. Wait a moment and try again.'); }
   if (!r.ok) throw Error(data.error || 'Please retry.');
   return data;
 }
@@ -565,9 +568,17 @@ el('dub').onclick = () => {
     return 'Still processing. Check the existing job again later.';
   });
 };
-fetch('/config').then(r=>r.json()).then(data=>{
+fetch('/config').then(r=>{
+  if (!r.ok) throw Error('Server unavailable.');
+  return r.json();
+}).then(data=>{
   config=data;
+  el('recap').hidden = Boolean(data.hosted);
   options(el('lang'),null,'Hinglish');
   options(el('docLang'),null,'English');
   el('go').disabled = false;
-}).catch(()=>statusText('Unable to load languages. Reopen the terminal link.'));
+}).catch(()=>{
+  config = null;
+  el('go').disabled = true;
+  el('start').querySelector('.intro').textContent = 'Could not load the classroom. Refresh the page to retry.';
+});

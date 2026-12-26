@@ -4,6 +4,21 @@
 
 Built by **Mayank Garg** for the Sarvam Year-End Hackathon · Learn a New Skill
 
+## Deploy the public classroom on Render
+
+Connect this repository as a Python 3 Web Service on the main branch. Leave the root directory blank and enable auto-deploy on commit. A single free instance is enough for a small demo. Set the following fields.
+
+| Setting | Value |
+| --- | --- |
+| Build Command | `pip install -r requirements.txt && python -m unittest -q && gunicorn --check-config hosted:application` |
+| Start Command | `gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 180 hosted:application` |
+| Health Check Path | `/healthz` |
+| Environment variable | `SARVAM_API_KEY` (secret value entered directly in Render) |
+
+Render provides PORT and RENDER_EXTERNAL_HOSTNAME automatically. Use the assigned HTTPS onrender.com address. The server checks both the host and browser origin against that hostname. Custom domains need a matching configuration change. The health check tests that the service has its key and hostname configured. It makes no paid request and cannot verify the key. After deploy, try a lesson in a private browser window.
+
+The public demo supports topic discovery, lessons, exams, reviews, audio, translation and notes. Dubbing, managed plans and the optional viva embed stay local. The public server accepts up to four concurrent lesson operations. Each two-hour browser session allows 15 requests per minute and two document imports per hour. Across all sessions the worker accepts 300 operations per hour, including at most 10 document imports. These rolling limits count attempts. Reloading gets a new session, and restarts clear all counters. Keep one worker and one instance. One operation can involve several Sarvam calls, so monitor actual credit usage and suspend the service when the demo ends.
+
 ## Run locally
 
 Use Python 3.10 or newer, a current browser and a [Sarvam API key](https://indus.sarvam.ai/). No third-party Python dependencies are required.
@@ -79,4 +94,4 @@ These controls stay hidden until configured. Neither is needed for the core less
 
 The local Python server forwards lesson text and selected uploads to Sarvam. Stopping a recording sends that clip for transcription. Work with non-sensitive examples. The app keeps the lesson in the current tab until you refresh or start over. **Save lesson** downloads a plain text copy. Provider retention policies apply.
 
-This is a local prototype. Keep the server bound to the loopback address. AI feedback can be inaccurate, and even a model with limited context may use prior knowledge. Check claims against the course material. Dubbing requests additional credits and may take several minutes.
+Keep the local server bound to loopback. The public demo forwards submitted lesson content and files through the host to Sarvam. Avoid sensitive information. AI feedback can be inaccurate, and even a model with limited context may use prior knowledge. Check claims against the course material. Local dubbing requests additional credits and may take several minutes.
