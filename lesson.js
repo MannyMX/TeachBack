@@ -113,7 +113,8 @@ function button(container, title, fn) {
 }
 
 const topics = {
-  'Data Structures and Algorithms': ['Trees in DSA', 'Graphs', 'Linked Lists'],
+  'Subjects': ['Data Structures and Algorithms (DSA)', 'Operating Systems', 'Machine Learning', 'Physics'],
+  'Data Structures and Algorithms': ['Arrays', 'Graphs', 'Trees', 'Linked Lists'],
   'Computer Science': ['Binary Search', 'Mealy vs Moore Machines', 'Time Complexity', 'Sequence Detectors', 'Recursion', 'Database Indexing'],
   'Math & Machine Learning': ['Gradient Descent', 'Conditional Probability', 'Linear Regression', 'Matrix Multiplication'],
   'Computer Science · Machine Learning': ['Neural Networks', 'Artificial Neural Networks (ANN)', 'Feedforward Neural Networks', 'Convolutional Neural Networks (CNN)', 'Recurrent Neural Networks (RNN)', 'Backpropagation'],
@@ -212,8 +213,8 @@ el('topics').onclick = () => {
 };
 el('help').onclick = () => el('guide').showModal();
 document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
-for (const topic of ['Trees in DSA','Gradient Descent','Photosynthesis']) {
-  button(el('suggestions'), topic, () => chooseTopic(topic));
+for (const topic of ['Data Structures and Algorithms (DSA)','Gradient Descent','Photosynthesis']) {
+  button(el('suggestions'), topic.endsWith('(DSA)') ? 'DSA' : topic, () => chooseTopic(topic));
 }
 el('shuffle').onclick = () => {
   const choices = Object.values(topics).flat().filter(topic => topic !== el('topic').value);
@@ -226,6 +227,19 @@ const menu = el('topicOptions');
 const normalize = value => value.trim().replace(/\s+/g, ' ').toLowerCase();
 const catalog = Object.entries(topics).flatMap(([subject, names]) =>
   names.map(topic => ({topic, subject})));
+// A full title and its parenthesized acronym should open the same saved path.
+const aliases = new Map();
+for (const {topic} of catalog) {
+  const parts = topic.match(/^(.+) [(]([A-Z]+)[)]$/);
+  if (parts) {
+    aliases.set(normalize(parts[1]), topic);
+    aliases.set(normalize(parts[2]), topic);
+  }
+}
+function subjectTitle(value) {
+  return aliases.get(normalize(value)) || value.trim();
+}
+const subjectKey = value => normalize(subjectTitle(value));
 const cache = new Map();
 const recentSearches = [];
 let pending, generation = 0, active = -1, choices = [];
@@ -257,13 +271,15 @@ function highlight(index) {
 
 function renderMatches(query, local, data, hint) {
   const previous = choices[active];
-  const key = normalize(query);
-  const exact = local.filter(item => normalize(item.topic) === key);
+  const key = subjectKey(query);
+  const exact = local.filter(item => subjectKey(item.topic) === key);
   const remote = data ? data.topics.map(({topic}) => ({topic, subject:data.subject})) : [];
   const seen = new Set();
   choices = [];
-  for (const item of [...exact, ...remote, ...local]) {
-    const name = normalize(item.topic);
+  // Keep the user's scope available even if a model suggests only narrower titles.
+  const direct = exact.length ? exact : data ? [] : [{topic:query, custom:true}];
+  for (const item of [...direct, ...remote, ...local]) {
+    const name = subjectKey(item.topic);
     if (seen.has(name)) continue;
     seen.add(name);
     choices.push(item);
@@ -278,7 +294,7 @@ function renderMatches(query, local, data, hint) {
     const title = document.createElement('strong');
     title.textContent = item.topic;
     const label = document.createElement('small');
-    label.textContent = item.custom ? 'Use my wording' :
+    label.textContent = item.custom ? 'Explore this topic' :
       index === 0 && (exact.length || data) ? 'Best match · ' + item.subject : item.subject;
     option.append(title, label);
     option.onclick = () => chooseTopic(item.topic);
@@ -296,7 +312,7 @@ function suggest() {
   const query = field.value.trim();
   if (!query || state.busy || state.turns.length) return;
   const key = normalize(query);
-  const local = catalog.filter(item => normalize(item.topic).includes(key))
+  const local = catalog.filter(item => normalize(item.topic).includes(key) || subjectKey(item.topic) === subjectKey(query))
     .sort((a,b) => Number(normalize(b.topic).startsWith(key)) - Number(normalize(a.topic).startsWith(key)));
   const cacheKey = el('level').value + ':' + key;
   const hint = 'Choose a title or press Enter to explore your topic.';
@@ -451,6 +467,17 @@ document.addEventListener('keydown', e => {
 });
 
 // Keep only the syllabus and self-ratings on this device. Never store notes or chat.
+let trail = [];
+const maxDepth = 16;
+const branch = () => trail.at(-1) || currentPath;
+const context = () => [currentPath.topic, ...trail.map(t => t.title)];
+function validTopics(items, depth = 0) {
+  return depth <= maxDepth && Array.isArray(items) && items.every(t =>
+    t && typeof t.title === 'string' && t.title.length <= 90 && difficulties.includes(t.difficulty) &&
+    (!t.status || ratings.includes(t.status)) &&
+    (!t.topics || validTopics(t.topics, depth + 1)) &&
+    (!t.previous || validTopics(t.previous, depth + 1)));
+}
 const pathKey = 'teachback.paths.v1';
 const difficulties = ['Easy', 'Medium', 'Hard'];
 const ratings = ['Reviewed', 'Mastered', 'Needs revision'];
@@ -459,9 +486,7 @@ try {
   const stored = JSON.parse(localStorage.getItem(pathKey) || '[]');
   savedPaths = stored.filter(p => p && typeof p.topic === 'string' &&
     [...el('level').options].some(o => o.value === p.level) &&
-    Array.isArray(p.topics) && p.topics.length && p.topics.every(t =>
-      t && typeof t.title === 'string' && difficulties.includes(t.difficulty) &&
-      (!t.status || ratings.includes(t.status)))).slice(0, 8);
+    p.topics?.length && validTopics(p.topics) && (!p.previous || validTopics(p.previous))).slice(0, 8);
 } catch { persistent = false; }
 
 function savePaths() {
@@ -477,7 +502,7 @@ function showSaved(query) {
   const list = el('savedList');
   list.replaceChildren();
   for (const path of savedPaths) {
-    if (!normalize(path.topic + ' ' + path.level).includes(query)) continue;
+    if (!normalize(subjectTitle(path.topic) + ' ' + path.level).includes(query)) continue;
     button(list, path.topic + ' · ' + path.level, () => {
       el('library').close();
       showNotes(false);
@@ -493,6 +518,7 @@ function pathMode(open) {
 }
 function openPath(path) {
   currentPath = path;
+  trail = [];
   selectedTopic = null;
   filter = 'All';
   field.value = path.topic;
@@ -501,54 +527,164 @@ function openPath(path) {
   savePaths();
   renderPath();
 }
+// Each branch owns its own list. Only request the branch the learner opens.
+function progressOf(topics) {
+  let total = 0, mastered = 0, reviewed = 0;
+  for (const entry of topics) {
+    total++;
+    if (entry.status === 'Mastered') mastered++;
+    if (entry.status) reviewed++;
+    if (entry.topics) {
+      const child = progressOf(entry.topics);
+      total += child.total;
+      mastered += child.mastered;
+      reviewed += child.reviewed;
+    }
+  }
+  return {total, mastered, reviewed};
+}
+
 function renderPath() {
   pathMode(true);
-  const {topic, level, topics} = currentPath;
-  el('pathTitle').textContent = topic;
-  el('pathContext').textContent = level + ' · ' + lang();
-  const count = topics.filter(t => t.status === 'Mastered').length;
-  el('totals').textContent = count + ' of ' + topics.length + ' mastered';
-  el('pathMeter').max = topics.length;
-  el('pathMeter').value = count;
+  const names = context();
+  el('trail').replaceChildren();
+  names.slice(0,-1).forEach((name, i) => {
+    button(el('trail'), name, () => {
+      if (state.busy) return;
+      trail.length = i;
+      filter = 'All';
+      renderPath();
+    });
+    const arrow = document.createElement('i');
+    drawIcon(arrow, 'right');
+    el('trail').append(arrow);
+  });
+  el('pathTitle').textContent = names.at(-1);
+  el('pathContext').textContent = currentPath.level + ' · ' + lang();
+  const {topics} = branch();
+  const progress = progressOf(topics);
+  el('totals').textContent = progress.mastered + ' of ' + progress.total + ' topics mastered';
+  el('pathMeter').max = progress.total;
+  el('pathMeter').value = progress.mastered;
+  el('source').textContent = branch().provider ? 'Generated by ' + branch().provider : '';
+  el('legacy').hidden = trail.length > 0 || currentPath.version === 2;
   el('filters').replaceChildren();
   for (const label of ['All', ...difficulties]) {
     if (label !== 'All' && !topics.some(t => t.difficulty === label)) continue;
     button(el('filters'), label, () => { filter = label; renderRows(); });
   }
   renderRows();
+  el('previous').open = false;
+  el('previous').hidden = !branch().previous?.length;
+  el('previousList').replaceChildren();
+  for (const entry of branch().previous || []) addRow(el('previousList'), entry, '–');
   el('pathView').scrollTop = 0;
   el('pathTitle').focus({preventScroll:true});
   window.scrollTo(0,0);
 }
+
+function addRow(list, topic, number) {
+  const row = document.createElement('div');
+  row.className = 'syllabus-row';
+  row.dataset.difficulty = topic.difficulty;
+  row.dataset.status = topic.status || '';
+  const open = button(row, '', () => expand(topic));
+  open.className = 'open-topic';
+  open.setAttribute('aria-label', 'Explore ' + topic.title);
+  const label = document.createElement('span');
+  label.textContent = number;
+  const name = document.createElement('span');
+  name.textContent = topic.title;
+  const arrow = document.createElement('i');
+  drawIcon(arrow, 'right');
+  const status = document.createElement('span');
+  status.className = 'topic-status';
+  status.textContent = topic.status || 'Unattempted';
+  if (topic.topics) {
+    const {reviewed, total} = progressOf(topic.topics);
+    const detail = document.createElement('small');
+    detail.textContent = reviewed + ' of ' + total + ' subtopics reviewed';
+    name.append(detail);
+  }
+  open.append(label, name, arrow);
+  const difficulty = document.createElement('span');
+  difficulty.className = 'difficulty';
+  difficulty.textContent = topic.difficulty;
+  row.append(status, difficulty);
+  const teach = button(row, 'Teach', () => step(false, topic));
+  teach.setAttribute('aria-label', 'Teach ' + topic.title);
+  teach.className = 'light';
+  list.append(row);
+}
+
 function renderRows() {
   for (const b of el('filters').children) b.setAttribute('aria-pressed', String(filter === b.textContent));
   const list = el('pathList');
   list.replaceChildren();
-  currentPath.topics.forEach((topic, index) => {
-    if (filter !== 'All' && filter !== topic.difficulty) return;
-    const row = button(list, '', () => step(false, topic));
-    for (const value of [String(index + 1).padStart(2, '0'), topic.title,
-                         topic.status || 'Unattempted', topic.difficulty]) {
-      const span = document.createElement('span');
-      span.textContent = value;
-      row.append(span);
-    }
-    row.dataset.difficulty = topic.difficulty;
-    row.dataset.status = topic.status || '';
-    const arrow = document.createElement('i');
-    drawIcon(arrow, 'right');
-    row.append(arrow);
+  branch().topics.forEach((topic, index) => {
+    if (filter === 'All' || filter === topic.difficulty) addRow(list, topic, String(index + 1).padStart(2, '0'));
   });
 }
+
+function expand(entry) {
+  if (state.busy) return;
+  if (trail.length >= maxDepth) return statusText('Choose Teach to start a lesson at this depth.');
+  const visit = () => {
+    trail.push(entry);
+    filter = 'All';
+    renderPath();
+  };
+  if (entry.topics) return visit();
+  run('Finding subtopics…', async () => {
+    const result = await request('path', {topic:entry.title, ancestors:context(), level:currentPath.level});
+    entry.topics = result.topics;
+    entry.provider = result.provider;
+    savePaths();
+    visit();
+  });
+}
+
+// Refresh a single level, keeping matching child branches and earlier work.
+function updateTopics(node, topics) {
+  const old = new Map([...(node.previous || []), ...node.topics].map(item => [normalize(item.title), item]));
+  node.topics = topics.map(item => {
+    const key = normalize(item.title);
+    const existing = old.get(key);
+    old.delete(key);
+    return existing ? {...existing, ...item} : item;
+  });
+  node.previous = [...old.values()].filter(t => t.status || t.topics);
+}
+
+el('regenerate').onclick = () => {
+  run('Refreshing this list…', async () => {
+    const ancestors = context();
+    const topic = ancestors.pop();
+    const {topics, provider} = await request('path', {topic:subjectTitle(topic), level:currentPath.level, ancestors});
+    updateTopics(branch(), topics);
+    branch().provider = provider;
+    if (!trail.length) currentPath.version = 2;
+    savePaths();
+    filter = 'All';
+    renderPath();
+    return 'Updated this list. Your earlier progress is saved.';
+  });
+};
+
 function explore() {
-  const topic = field.value.trim();
+  const topic = subjectTitle(field.value);
   if (!topic) return statusText('Enter a topic to explore.');
   const level = el('level').value;
-  const existing = savedPaths.find(p => p.level === level && normalize(p.topic) === normalize(topic));
-  if (existing) return openPath(existing);
+  const existing = savedPaths.find(p => p.level === level && subjectKey(p.topic) === subjectKey(topic));
+  if (existing?.version === 2) return openPath(existing);
   run('Building your learning path…', async () => {
-    const {topics} = await request('path', {topic, level});
-    openPath({topic, level, topics});
+    const {topics, provider} = await request('path', {topic, level});
+    const path = existing || {topic, level, topics:[]};
+    updateTopics(path, topics);
+    path.topic = topic;
+    path.version = 2;
+    path.provider = provider;
+    openPath(path);
   });
 }
 function editPath() {
@@ -698,7 +834,7 @@ function bubble(name, text, style = '') {
 }
 
 function payload(subtopic = selectedTopic) {
-  const subject = subtopic ? {topic:subtopic.title, parent:currentPath.topic} : {topic:field.value.trim()};
+  const subject = subtopic ? {topic:subtopic.title, parent:context().join(' > ')} : {topic:subjectTitle(field.value)};
   return {...subject, level:el('level').value, notes:el('notes').value.trim(), turns:state.turns};
 }
 

@@ -49,7 +49,11 @@ If the problem persists, share just the bracketed code. For example, `[EMPTY_REP
 
 ### Learning paths
 
-Choose your level and language, enter a topic like **Trees in DSA**, then select **Explore subtopics**. Sarvam suggests a sequence you can filter by difficulty. Choose a row to start a lesson. **Quick Teach** skips the path.
+Enter a subject such as **DSA** and select **Explore subtopics**. Open a row to see its subtopics, or press **Teach** to start a lesson on that row. The links above the heading take you back to a broader subject. **Quick Teach** skips the path.
+
+**Regenerate** refreshes the current list. Matching titles keep their ratings and branches. Previously opened or rated topics that no longer match remain under **Previously studied topics**. Opening a legacy path from search refreshes it the first time. The Topics menu still lets you view an older list before refreshing. AI-generated syllabi can omit topics.
+
+**Optional Groq setup.** Create a key at [Groq Console](https://console.groq.com/keys). Set `GROQ_API_KEY` in the server environment and keep `SARVAM_API_KEY` configured. Groq receives only the topic, its parent titles and the selected level for path generation. If the key is missing, a request fails or the result is unusable, Sarvam 105B generates the list. The provider label identifies the source of each saved list. Regenerate a saved list to use a newly configured provider. Search, notes, lessons, reviews and voice continue to use Sarvam.
 
 After a review, mark the topic **Mastered** or **Needs revision** based on your own confidence. Choose **Back to learning path** to continue. Reopen a path under **Topics**. This browser saves the eight most recent paths, levels and self-ratings in local storage. Use **Remove saved path** to erase one. Notes and conversations are excluded. Notes remain attached within the current setup until you clear them or refresh.
 

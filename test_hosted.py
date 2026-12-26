@@ -14,7 +14,7 @@ HOST = "demo.onrender.com"
 
 class HostingTests(unittest.TestCase):
     def setUp(self):
-        for replacement in (patch.dict(os.environ, SARVAM_API_KEY="private-test-value",
+        for replacement in (patch.dict(os.environ, GROQ_API_KEY="", SARVAM_API_KEY="private-test-value",
                                        RENDER_EXTERNAL_HOSTNAME=HOST),
                             patch.object(hosted, "limits", hosted.Limits()),
                             patch("sarvam.send", side_effect=AssertionError("Unexpected API call"))):
@@ -70,7 +70,7 @@ class HostingTests(unittest.TestCase):
                   [("Tree Terminology", "Easy"), ("Traversals", "Medium"), ("Diameter", "Hard")]]
         chat.return_value = json.dumps({"topics": topics + [topics[0], {}, {"title": "Trees in DSA", "difficulty": "Easy"}]})
         data = dict(language="Hinglish", level="Interview Prep", topic="Trees in DSA", notes="private notes")
-        self.assertEqual(self.call("/path", data), (200, {"topics": topics}))
+        self.assertEqual(self.call("/path", data), (200, {"topics": topics, "provider": "Sarvam"}))
         messages, _, model = chat.call_args.args
         self.assertEqual(model, "sarvam-105b")
         self.assertIn("Interview Prep", messages[0]["content"])
@@ -94,6 +94,69 @@ class HostingTests(unittest.TestCase):
         chat.assert_not_called()
         chat.return_value = '{"topics":[]}'
         self.assertEqual(self.call("/path", dict(language="English", topic="Trees"))[0], 502)
+
+    @patch("sarvam.chat")
+    def test_subject_breadth(self, chat):
+        titles = ["Arrays", "Strings", "Linked Lists", "Stacks", "Queues", "Hashing", "Sorting",
+                  "Searching", "Recursion", "Trees", "Graphs", "Dynamic Programming", "Heaps", "Greedy"]
+        entries = [{"title": title, "difficulty": "Medium"} for title in titles]
+        chat.return_value = json.dumps({"topics": entries})
+        code, result = self.call("/path", {"topic": "DSA", "language": "English"})
+        self.assertEqual(code, 200)
+        self.assertEqual(result["topics"], entries)
+        prompt = chat.call_args.args[0][0]["content"]
+        self.assertNotIn("Tree", prompt)
+        self.assertNotIn("DSA", prompt)
+        self.assertIn("major branches", prompt)
+
+    @patch.dict(os.environ, GROQ_API_KEY="groq-test")
+    @patch("app.http.client.HTTPSConnection")
+    def test_groq_uses_only_scope_and_level(self, connection):
+        data = dict(topic="Mechanics", ancestors=["Physics"], notes="hidden notes",
+                    turns=["hidden talk"], language="Hindi", level="School")
+        entries = [{"title": title, "difficulty": "Easy"} for title in ["Motion", "Forces", "Physics"]]
+        message = {"content": json.dumps({"topics": entries})}
+        response = connection.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = json.dumps({"choices": [{"message": message, "finish_reason": "stop"}]})
+        self.assertEqual(self.call("/path", data), (200, {"topics": entries[:2], "provider": "Groq"}))
+        method, url, body, headers = connection.return_value.request.call_args.args
+        self.assertEqual(headers["Authorization"], "Bearer groq-test")
+        self.assertEqual(method, "POST")
+        self.assertEqual(url, "/openai/v1/chat/completions")
+        payload = json.loads(body)
+        self.assertTrue(payload["response_format"]["json_schema"]["strict"])
+        self.assertEqual(payload["model"], "openai/gpt-oss-120b")
+        self.assertIn("School", payload["messages"][0]["content"])
+        self.assertEqual(json.loads(payload["messages"][1]["content"]),
+                         {"topic": "Mechanics", "ancestors": ["Physics"]})
+        self.assertNotIn("hidden", str(payload))
+        connection.return_value.close.assert_called_once()
+
+    @patch.dict(os.environ, GROQ_API_KEY="groq-test")
+    @patch("sarvam.chat")
+    @patch("app.http.client.HTTPSConnection")
+    def test_groq_fallback(self, connection, chat):
+        data = dict(topic="Music Theory", language="English")
+        chat.return_value = json.dumps({"topics": [{"title": name, "difficulty": "Easy"}
+                                                   for name in ["Rhythm", "Harmony", "Melody"]]})
+        response = connection.return_value.getresponse.return_value
+        for status in [401, 429, 503, 200]:
+            response.status = status
+            response.read.return_value = b'invalid response'
+            code, result = self.call("/path", data)
+            self.assertEqual((code, result["provider"]), (200, "Sarvam"))
+            self.assertEqual(chat.call_args.args[1], "private-test-value")
+        connection.return_value.request.side_effect = TimeoutError()
+        self.assertEqual(self.call("/path", data)[1]["provider"], "Sarvam")
+        self.assertEqual(chat.call_count, 5)
+
+    @patch.dict(os.environ, GROQ_API_KEY="groq-test")
+    @patch("app.groq_path")
+    def test_bad_ancestors_rejected_before_generation(self, groq):
+        for value in ["a", ["a" * 101], [None], ["a"] * 17]:
+            self.assertEqual(self.call("/path", dict(language="English", topic="Cells", ancestors=value))[0], 400)
+        groq.assert_not_called()
 
     def test_origin_session_and_size(self):
         for args in ({"HTTP_ORIGIN": ""}, {"HTTP_ORIGIN": "https://elsewhere.example"},

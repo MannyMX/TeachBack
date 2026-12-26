@@ -181,22 +181,31 @@
       <span class="push" id="pathContext"></span>
     </div>
     <div class="path-body">
-      <div class="overline">Learning path</div>
+      <div class="row path-label"><div class="overline">Learning path</div><small id="source"></small></div>
+      <div id="trail" aria-label="Parent topics"></div>
       <h1 id="pathTitle" tabindex="-1"></h1>
-      <p class="intro">Choose a subtopic to teach Kabir.</p>
+      <p class="intro">Open a topic to explore it further, or choose Teach to start a lesson.</p>
       <div class="path-progress">
         <strong id="totals" role="status"></strong>
         <progress id="pathMeter" aria-label="Subtopics mastered"></progress>
       </div>
-      <div id="filters" role="group" aria-label="Filter by difficulty"></div>
+      <div class="path-options">
+        <div id="filters" role="group" aria-label="Filter by difficulty"></div>
+        <button class="ghost" id="regenerate"><i data-icon="reset"></i>Regenerate</button>
+      </div>
+      <p id="legacy" class="hint" hidden>This is an older path. Regenerate it for broader coverage.</p>
       <div id="pathList"></div>
+      <details id="previous" hidden>
+        <summary>Previously studied topics</summary>
+        <div id="previousList"></div>
+      </details>
       <p class="hint" id="storageHint"></p>
       <button class="ghost" id="forget">Remove saved path</button>
     </div>
   </section>
 </main>
 <div role="status" id="status" aria-live="polite"></div>
-<footer><span>TeachBack <span class="muted">by Mayank Garg</span></span><span class="privacy">Avoid private information. Verify answers with your notes.</span><span class="powered"><i data-icon="wave"></i> Powered by Sarvam AI</span></footer>
+<footer><span>TeachBack <span class="muted">by Mayank Garg</span></span><span class="privacy">Paths may use Groq. Lessons use Sarvam. Avoid private information.</span><span class="powered"><i data-icon="wave"></i> Powered by Sarvam AI</span></footer>
 <dialog id="library" aria-labelledby="libraryHeading">
   <div class="modal-title"><h2 id="libraryHeading">Choose a topic</h2><button class="ghost square close" aria-label="Close topics"><i data-icon="x"></i></button></div>
   <div class="input-box"><i data-icon="search"></i><input type="search" aria-label="Search topics" id="search" placeholder="Find a topic…" autocomplete="off"></div>
@@ -225,12 +234,12 @@
 <dialog id="guide" aria-labelledby="guideHeading">
   <div class="modal-title"><h2 id="guideHeading">How it works</h2><button class="ghost square close" aria-label="Close help"><i data-icon="x"></i></button></div>
   <ol>
-    <li><b>Choose a level and topic.</b> Explore subtopics to open a learning path, or use Quick Teach for a single lesson. Enter opens the path. Find saved paths under Topics.</li>
+    <li><b>Choose a level and topic.</b> Explore subtopics to open a learning path, or use Quick Teach for a single lesson. Enter opens the path. Select a topic to go deeper, or choose Teach beside it. Use Regenerate to refresh the current list. Find saved paths under Topics.</li>
     <li><b>Explain.</b> Find Kabir’s mistake and correct it by typing or speaking. Use Ctrl + Enter to submit. You can also listen to or translate his replies.</li>
     <li><b>Test Kabir.</b> After your first explanation, ask a new question. The exam uses your explanations without your reference notes.</li>
     <li><b>Review.</b> Finish the lesson to see gaps and save a copy of the conversation.</li>
   </ol>
-  <p class="hint">Your lesson text and submitted files or recordings go to Sarvam. Lesson conversations clear on refresh. This browser remembers up to eight paths and your self-ratings. Remove a path from its page.</p>
+  <p class="hint">Learning paths send topic titles and level to Groq when configured, with Sarvam as a fallback. Search, lesson text, notes and recordings go to Sarvam. Lesson conversations clear on refresh. This browser remembers up to eight paths and your self-ratings. Remove a path from its page.</p>
 </dialog>
 <script src="/lesson.js"></script>
 </body>

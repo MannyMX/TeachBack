@@ -24,7 +24,7 @@ Teach in English, Hinglish, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Ka
 
 ## How it works
 
-A Python backend serves the HTML, CSS and JavaScript classroom and handles all Sarvam API calls.
+The Python backend serves the classroom and keeps API keys on the server. Learning paths use Sarvam 105B by default. Set `GROQ_API_KEY` to use GPT-OSS 120B on Groq for paths, with automatic fallback to Sarvam.
 
 ```mermaid
 flowchart LR
@@ -37,11 +37,11 @@ flowchart LR
     Input --> Tools[Sarvam speech and document APIs]
 ```
 
-**What can Kabir see during a test?** The [exam request](app.py) contains only the topic, your submitted explanations and the new question. It leaves out your reference notes and Kabir’s earlier replies. The model can still draw on prior knowledge, so check the evidence it quotes from your explanation.
+**What can Kabir see during a test?** The [exam request](app.py) uses your topic, parent subjects, level, submitted explanations and new question. It leaves out your reference notes and Kabir’s earlier replies. The model can still draw on prior knowledge, so check the evidence it quotes from your explanation.
 
 | Sarvam product | Role |
 | --- | --- |
-| Sarvam 105B | Builds learning paths, generates Kabir’s questions and reviews explanations |
+| Sarvam 105B | Suggests topics, backs up path generation, generates Kabir’s questions and reviews explanations |
 | Prism | Chooses whether Kabir asks for clarification, an example or an application |
 | Token Factory | Runs the independent test with Gemma 4 |
 | Saaras and Bulbul | Transcribe spoken explanations and read replies aloud |
