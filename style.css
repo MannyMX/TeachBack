@@ -141,13 +141,19 @@ label, .label-row { color: #dde7f8; font-size: 14px; font-weight: 600; display: 
   padding: 5px 10px; border: 1px solid #2b3e5b; border-radius: 7px;
 }
 .chips button:hover { color: var(--blue); border-color: #4d78b9; background: #19345c }
-.discover-link {
-  color: #8ebaff; font-size: 13px; padding: 5px 0; margin-top: 5px;
-  justify-content: start; background: transparent;
+#topicHint { display: block; margin-top: 8px; line-height: 1.4 }
+#topicOptions {
+  margin-top: 7px; padding: 5px; max-height: min(32vh, 300px); overflow-y: auto;
+  background: var(--field); border: 1px solid #314e77; border-radius: 10px;
 }
-.discover-link:hover { color: #d1e6ff }
-.discover-link > i:last-child { margin-left: 1px }
-.discover-link svg { width: 15px; height: 15px }
+#topicOptions [role=option] {
+  cursor: pointer; display: grid; gap: 2px; padding: 9px 12px; border-radius: 6px;
+  font-size: 14px; overflow-wrap: anywhere; line-height: 1.4;
+}
+#topicOptions [role=option]:hover { background: #172b49 }
+#topicOptions [aria-selected=true] { background: #1b3965; box-shadow: inset 3px 0 #6badff }
+#topicOptions small { color: var(--secondary) }
+#topicOptions > :first-child small { color: var(--blue) }
 #discoverNotes { margin-top: 14px; font-size: 13px }
 .drop {
   width: 100%; min-height: 90px; justify-content: start; gap: 14px; padding: 16px 18px;

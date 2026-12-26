@@ -49,9 +49,11 @@ If the problem persists, share just the bracketed code. For example, `[EMPTY_REP
 3. Select **Test Kabir**. Ask “If the input changes but the state stays fixed, can a Moore output change?” Try a second question about a concept you never taught. Notice what Kabir can justify from your explanation.
 4. Choose **Review my teaching**. Translate the review or save the lesson locally.
 
-### AI topic finder
+### Topic search
 
-The classroom accepts any topic you type. If you are unsure of the name or scope, choose **Find topics with AI** above the language selector. Describe what you want to understand in everyday words or your preferred language. Sarvam 105B identifies the likely subject and offers distinct lesson-sized suggestions, including plausible alternatives when the description is ambiguous. Choose one and edit it if necessary before starting Kabir's lesson.
+Type a subject or description in **Lesson topic**. Local matches appear immediately. After an 800 ms pause, searches of three or more characters are sent to Sarvam 105B for English academic titles, spelling corrections and related concepts. Kabir continues in your selected language. Use the arrow keys and Enter to pick a title, or press Enter without highlighting a match to start with your original wording. Escape closes the list.
+
+Searches use API credits. The tab caches the last 40 results and limits automatic searches to five per minute. Autocomplete only sends the search text and language, without attached notes. Avoid sensitive text. The Notes tab has its own explicit extraction action.
 
 In the Notes tab, use **Find topics from these notes** after pasting, dictating or reading a document. The model suggests lessons from the reference text; it does not verify that every statement in the reference is correct. Topic discovery is an optional API call, and students can still start directly with a custom topic if suggestions are unavailable.
 

@@ -107,14 +107,16 @@ function button(container, title, fn) {
 }
 
 const topics = {
-  'Computer science': ['Binary search', 'Mealy vs Moore machines', 'Time complexity', 'Sequence detectors', 'Recursion', 'Database indexing'],
-  'Math & machine learning': ['Gradient descent', 'Conditional probability', 'Linear regression', 'Matrix multiplication'],
-  'Science': ['Ohm’s law', 'Conservation of energy', 'Photosynthesis', 'DNA replication'],
-  'Everyday concepts': ['Compound interest', 'Supply and demand', 'How GPS works', 'Why the sky is blue'],
-  'Humanities & creative skills': ['The causes of the French Revolution', 'How metaphors work', 'Basic color theory', 'How to structure an argument'],
-  'Language & communication': ['Subject-verb agreement', 'How to deliver a presentation', 'Active listening']
+  'Computer Science': ['Binary Search', 'Mealy vs Moore Machines', 'Time Complexity', 'Sequence Detectors', 'Recursion', 'Database Indexing'],
+  'Math & Machine Learning': ['Gradient Descent', 'Conditional Probability', 'Linear Regression', 'Matrix Multiplication'],
+  'Computer Science · Machine Learning': ['Neural Networks', 'Artificial Neural Networks (ANN)', 'Feedforward Neural Networks', 'Convolutional Neural Networks (CNN)', 'Recurrent Neural Networks (RNN)', 'Backpropagation'],
+  'Science': ['Ohm’s Law', 'Conservation of Energy', 'Photosynthesis', 'DNA Replication'],
+  'Everyday Concepts': ['Compound Interest', 'Supply and Demand', 'GPS Navigation', 'Atmospheric Light Scattering'],
+  'Humanities & Creative Skills': ['The French Revolution', 'Metaphors', 'Color Theory', 'Argument Structure'],
+  'Language & Communication': ['Subject-Verb Agreement', 'Presentation Skills', 'Active Listening']
 };
 function showNotes(open) {
+  closeMatches();
   const started = state.turns.length > 0;
   el('setup').hidden = open;
   el('notesPane').hidden = !open;
@@ -201,7 +203,7 @@ el('topics').onclick = () => {
 };
 el('help').onclick = () => el('guide').showModal();
 document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
-for (const topic of ['Mealy vs Moore machines','Gradient descent','Photosynthesis']) {
+for (const topic of ['Mealy vs Moore Machines','Gradient Descent','Photosynthesis']) {
   button(el('suggestions'), topic, () => chooseTopic(topic));
 }
 el('shuffle').onclick = () => {
@@ -209,14 +211,148 @@ el('shuffle').onclick = () => {
   chooseTopic(choices[Math.floor(Math.random() * choices.length)]);
 };
 
-function openTopicFinder(fromNotes) {
+// Autocomplete runs independently of lesson submission and never sends notes.
+const field = el('topic');
+const menu = el('topicOptions');
+const normalize = value => value.trim().replace(/\s+/g, ' ').toLowerCase();
+const catalog = Object.entries(topics).flatMap(([subject, names]) =>
+  names.map(topic => ({topic, subject})));
+const cache = new Map();
+const recentSearches = [];
+let pending, generation = 0, active = -1, choices = [];
+
+function closeMatches() {
+  clearTimeout(pending);
+  generation++;
+  active = -1;
+  choices = [];
+  menu.hidden = true;
+  menu.replaceChildren();
+  field.setAttribute('aria-expanded', 'false');
+  field.removeAttribute('aria-activedescendant');
+  el('suggestions').hidden = false;
+  el('topicHint').textContent = 'Sarvam suggests topics as you type.';
+}
+
+function highlight(index) {
+  active = index;
+  Array.from(menu.children).forEach((node, i) => {
+    node.setAttribute('aria-selected', String(i === active));
+  });
+  const selected = menu.children[index];
+  if (selected) {
+    field.setAttribute('aria-activedescendant', selected.id);
+    selected.scrollIntoView({block:'nearest'});
+  } else field.removeAttribute('aria-activedescendant');
+}
+
+function renderMatches(query, local, data, hint) {
+  const previous = choices[active];
+  const key = normalize(query);
+  const exact = local.filter(item => normalize(item.topic) === key);
+  const remote = data ? data.topics.map(({topic}) => ({topic, subject:data.subject})) : [];
+  const seen = new Set();
+  choices = [];
+  for (const item of [...exact, ...remote, ...local]) {
+    const name = normalize(item.topic);
+    if (seen.has(name)) continue;
+    seen.add(name);
+    choices.push(item);
+    if (choices.length === 5) break;
+  }
+  if (!seen.has(key)) choices.push({topic:query, custom:true});
+  menu.replaceChildren();
+  choices.forEach((item, index) => {
+    const option = document.createElement('div');
+    option.id = 'match-' + index;
+    option.setAttribute('role','option');
+    const title = document.createElement('strong');
+    title.textContent = item.topic;
+    const label = document.createElement('small');
+    label.textContent = item.custom ? 'Use my wording' :
+      index === 0 && (exact.length || data) ? 'Best match · ' + item.subject : item.subject;
+    option.append(title, label);
+    option.onclick = () => chooseTopic(item.topic);
+    menu.append(option);
+  });
+  menu.hidden = false;
+  el('suggestions').hidden = true;
+  field.setAttribute('aria-expanded', 'true');
+  highlight(previous ? choices.findIndex(c => c.topic === previous.topic) : -1);
+  el('topicHint').textContent = hint;
+}
+
+function suggest() {
+  closeMatches();
+  const query = field.value.trim();
+  if (!query || state.busy || state.turns.length) return;
+  const key = normalize(query);
+  const local = catalog.filter(item => normalize(item.topic).includes(key))
+    .sort((a,b) => Number(normalize(b.topic).startsWith(key)) - Number(normalize(a.topic).startsWith(key)));
+  const hint = 'Choose a title or press Enter to start with your wording.';
+  if (cache.has(key) || key.length < 3 || !config) {
+    renderMatches(query, local, cache.get(key), hint);
+    return;
+  }
+  const version = generation;
+  renderMatches(query, local, null, 'Sarvam suggests topics after a short pause.');
+  pending = setTimeout(async () => {
+    if (version !== generation) return;
+    // Preserve room for lessons within the hosted session's API allowance.
+    const now = Date.now();
+    while (recentSearches.length && recentSearches[0] <= now - 60000) recentSearches.shift();
+    if (recentSearches.length >= 5) {
+      el('topicHint').textContent = 'AI suggestions paused briefly. You can still start a lesson.';
+      return;
+    }
+    recentSearches.push(now);
+    el('topicHint').textContent = 'Finding related topics…';
+    try {
+      const data = await request('discover', {query, notes:''});
+      if (version !== generation) return;
+      if (cache.size >= 40) cache.delete(cache.keys().next().value);
+      cache.set(key, data);
+      renderMatches(query, local, data, hint);
+    } catch {
+      if (version === generation) el('topicHint').textContent = 'AI suggestions unavailable. You can still teach your topic.';
+    }
+  }, 800);
+}
+
+field.oninput = event => event.isComposing ? closeMatches() : suggest();
+field.oncompositionend = suggest;
+field.onclick = () => { if (menu.hidden && field.value.trim()) suggest(); };
+field.onkeydown = event => {
+  if (event.isComposing || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'Escape') closeMatches();
+  if (['ArrowDown', 'ArrowUp'].includes(event.key) && field.value.trim()) {
+    event.preventDefault();
+    if (menu.hidden) suggest();
+    if (!choices.length) return;
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    highlight(active < 0 ? (direction > 0 ? 0 : choices.length - 1)
+                         : (active + direction + choices.length) % choices.length);
+  }
+  if (event.key === 'Enter' && active >= 0) {
+    event.preventDefault();
+    chooseTopic(choices[active].topic);
+  }
+};
+menu.onmousedown = event => event.preventDefault();
+document.addEventListener('click', event => {
+  if (!menu.hidden && event.target !== field && !menu.contains(event.target)) closeMatches();
+});
+field.addEventListener('keydown', event => {
+  if (event.key === 'Tab') closeMatches();
+});
+
+function openTopicFinder() {
   if (state.busy || state.turns.length) return;
   if (!config) return statusText('Wait for the language options to load.');
   const notes = el('notes').value.trim();
-  if (fromNotes && !notes) return statusText('Paste notes or read a file first.');
-  el('discoverQuery').value = fromNotes ? '' : el('topic').value;
-  el('discoverIncludeRow').hidden = !notes;
-  el('discoverInclude').checked = fromNotes && Boolean(notes);
+  if (!notes) return statusText('Paste notes or read a file first.');
+  el('discoverQuery').value = '';
+  el('discoverInclude').checked = true;
   el('discoverNoteSize').textContent = notes.length + ' characters';
   el('discoverStatus').textContent = '';
   el('discoverResults').hidden = true;
@@ -224,8 +360,7 @@ function openTopicFinder(fromNotes) {
   el('discoverDialog').showModal();
   el('discoverQuery').focus();
 }
-el('discoverTopic').onclick = () => openTopicFinder(false);
-el('discoverNotes').onclick = () => openTopicFinder(true);
+el('discoverNotes').onclick = openTopicFinder;
 el('discoverForm').onsubmit = event => {
   event.preventDefault();
   const query = el('discoverQuery').value.trim();
@@ -503,6 +638,7 @@ el('read').onclick = () => {
 };
 el('start').onsubmit = e => {
   e.preventDefault();
+  closeMatches();
   if (config && !state.turns.length) step();
 };
 el('teach').onsubmit = e => {
