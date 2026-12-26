@@ -13,6 +13,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Validate Lightsail installer and automatic updates
+        run: |
+          bash -n deploy/lightsail/install.sh
+          bash -n deploy/lightsail/update.sh
       - name: Check Render build and start a local demo
         env:
           SARVAM_API_KEY: dummy-offline-test
