@@ -32,7 +32,7 @@ Close the previous server with Ctrl+C. Run `python app.py --prompt-key` from thi
 
 An `invalid_api_key_error` means Sarvam rejected the key. A generic 403 can also come from an intermediary. If it persists, run `python check_live.py --prompt-key` to test without the browser. This uses credits if authenticated. Share only the error code and step that failed.
 
-### If Meet Kabir fails
+### If a lesson fails to start
 
 Stop the old server and check that the new terminal says **TeachBack 1.1**. Run `python check_live.py --meet --prompt-key` to test the opening question about Mealy vs Moore Machines in Hinglish without the browser. Use the same key you use for the app. The command uses real credits.
 
@@ -42,16 +42,22 @@ If the problem persists, share just the bracketed code. For example, `[EMPTY_REP
 
 ## Try a one-minute lesson
 
-1. Choose **Mealy vs Moore machines** and **Hinglish**. Click **Meet Kabir**. Listen to the misconception.
+1. Choose **Mealy vs Moore machines** and **Hinglish**. Click **Quick Teach**. Listen to the misconception.
 2. Say or type “Moore mein output sirf current state par depend karta hai. Mealy mein current state aur input dono par.” Check the transcript, then choose **Teach Kabir**.
 3. Select **Test Kabir**. Ask “If the input changes but the state stays fixed, can a Moore output change?” Try a second question about a concept you never taught. Notice what Kabir can justify from your explanation.
 4. Choose **Review my teaching**. Translate the review or save the lesson locally.
 
+### Learning paths
+
+Choose your level and language, enter a topic like **Trees in DSA**, then select **Explore subtopics**. Sarvam suggests a sequence you can filter by difficulty. Choose a row to start a lesson. **Quick Teach** skips the path.
+
+After a review, mark the topic **Mastered** or **Needs revision** based on your own confidence. Choose **Back to learning path** to continue. Reopen a path under **Topics**. This browser saves the eight most recent paths, levels and self-ratings in local storage. Use **Remove saved path** to erase one. Notes and conversations are excluded. Notes remain attached within the current setup until you clear them or refresh.
+
 ### Topic search
 
-Type a subject or description in **Lesson topic**. Local matches appear immediately. After an 800 ms pause, searches of three or more characters are sent to Sarvam 105B for English academic titles, spelling corrections and related concepts. Kabir continues in your selected language. Use the arrow keys and Enter to pick a title, or press Enter without highlighting a match to start with your original wording. Escape closes the list.
+Type a subject or description in **Topic**. Local matches appear immediately. After an 800 ms pause, searches of three or more characters are sent to Sarvam 105B for English academic titles, spelling corrections and related concepts. Kabir continues in your selected language. Use the arrow keys and Enter to pick a title, or press Enter without highlighting a match to explore your original wording. Escape closes the list.
 
-Searches use API credits. The tab caches the last 40 results and limits automatic searches to five per minute. Autocomplete only sends the search text and language, without attached notes. Avoid sensitive text. The Notes tab has its own explicit extraction action.
+Searches use API credits. The tab caches the last 40 results and limits automatic searches to five per minute. Autocomplete only sends the search text, level and language, without attached notes. Avoid sensitive text. The Notes tab has its own explicit extraction action.
 
 In the Notes tab, use **Find topics from these notes** after pasting, dictating or reading a document. The model suggests lessons from the reference text. It does not verify that every statement in the reference is correct. Topic discovery is an optional API call, and students can still start directly with a custom topic if suggestions are unavailable.
 

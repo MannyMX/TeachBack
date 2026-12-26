@@ -15,7 +15,7 @@ TeachBack is inspired by the [Feynman Technique](https://www.fairmontstate.edu/s
 
 ## Teach a lesson
 
-1. **Choose a topic.** Type a concept, describe it in your own words, or import a PDF or photo of your notes.
+1. **Pick a level and topic.** Explore an AI-generated [learning path](docs/guide.md#learning-paths) or start with Quick Teach. You can bring your own notes.
 2. **Correct Kabir.** He starts with a deliberate mistake. Explain the fix by voice or text, then answer his follow-up.
 3. **Test your explanation.** Give Kabir a new example. For gradient descent, ask what happens when a step overshoots the minimum.
 4. **Review.** See what you explained clearly, what you missed and what to practise next.
@@ -41,7 +41,7 @@ flowchart LR
 
 | Sarvam product | Role |
 | --- | --- |
-| Sarvam 105B | Suggests topics, generates Kabir’s questions and reviews explanations |
+| Sarvam 105B | Builds learning paths, generates Kabir’s questions and reviews explanations |
 | Prism | Chooses whether Kabir asks for clarification, an example or an application |
 | Token Factory | Runs the independent test with Gemma 4 |
 | Saaras and Bulbul | Transcribe spoken explanations and read replies aloud |

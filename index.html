@@ -40,12 +40,21 @@
       <section id="setup">
         <form id="start">
           <h1>New lesson</h1>
-          <p class="intro">Choose what you want to teach Kabir.</p>
+          <p class="intro">Explore a subject or teach one concept directly.</p>
+          <div class="settings field">
+            <label>Teaching level<select id="level">
+              <option value="School">School</option>
+              <option selected value="Undergraduate">Undergraduate</option>
+              <option value="Interview Prep">Interview Prep</option>
+              <option value="Advanced">Advanced</option>
+            </select></label>
+            <label>Lesson language<select id="lang" required></select></label>
+          </div>
           <div class="field">
-            <label for="topic">Lesson topic</label>
+            <label for="topic">Topic</label>
             <div class="input-box">
               <i data-icon="search"></i>
-              <input id="topic" maxlength="100" required placeholder="Search or enter any topic" autocomplete="off"
+              <input id="topic" maxlength="100" required placeholder="Enter a subject or concept" autocomplete="off"
                      role="combobox" aria-autocomplete="list" aria-controls="topicOptions"
                      aria-expanded="false" aria-describedby="topicHint">
               <button class="ghost square" type="button" id="shuffle" aria-label="Random sample topic" title="Random sample topic"><i data-icon="shuffle"></i></button>
@@ -54,10 +63,7 @@
             <div id="suggestions" class="chips" aria-label="Suggested topics"></div>
             <small id="topicHint" role="status">Sarvam suggests topics as you type.</small>
           </div>
-          <div class="field">
-            <label for="lang">Lesson language</label>
-            <div class="input-box select-box"><i data-icon="languages"></i><select id="lang" required></select><i data-icon="down"></i></div>
-          </div>
+
           <div class="field">
             <div class="row label-row"><span>Reference notes</span><span class="optional">Optional</span></div>
             <button type="button" id="drop" class="drop">
@@ -77,6 +83,13 @@
             <li id="reviewStep"><i data-icon="checklist"></i><div><b>Review</b><p id="reviewHint">See what stuck and what to revisit.</p></div></li>
           </ol>
           <section id="finish" hidden>
+            <div id="rating" hidden>
+              <b>How confident do you feel?</b>
+              <div class="tools">
+                <button class="light" id="revise" aria-pressed="false">Needs revision</button>
+                <button class="light" id="mastered" aria-pressed="false">Mastered</button>
+              </div>
+            </div>
             <div class="tools">
               <button class="primary" id="save"><i data-icon="download"></i>Save lesson</button>
               <button id="plan" class="light" hidden>3-day revision plan</button>
@@ -111,7 +124,11 @@
       </section>
     </div>
     <div class="side-bottom">
-      <button id="go" type="submit" form="start" class="primary wide" disabled><i data-icon="play"></i><span>Meet Kabir</span><kbd>Ctrl ↵</kbd></button>
+      <div id="actions">
+        <button id="go" type="submit" form="start" class="primary" disabled>Explore subtopics<i data-icon="arrow"></i></button>
+        <button id="quick" type="submit" form="start" class="light" disabled>Quick Teach</button>
+      </div>
+      <button class="light wide" id="returnPath" hidden><i data-icon="back"></i>Back to learning path</button>
       <button id="notesBack" class="light wide" hidden><i data-icon="back"></i><span>Back to setup</span></button>
       <button class="light wide" id="reset" hidden><i data-icon="plus"></i>New lesson</button>
     </div>
@@ -125,78 +142,14 @@
     </div>
     <div id="welcome">
       <div class="welcome-content">
-        <svg class="kabir" role="img" aria-label="Kabir, a smiling robot studying an open book" viewBox="0 0 380 262" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="shell" x2=".25" y2="1">
-              <stop stop-color="#fff"/><stop offset=".48" stop-color="#dfedff"/><stop offset=".8" stop-color="#a8c8ff"/><stop offset="1" stop-color="#6398ed"/>
-            </linearGradient>
-            <linearGradient id="glass" x2=".3" y2="1">
-              <stop stop-color="#2a5089"/><stop offset=".45" stop-color="#12294e"/><stop offset="1" stop-color="#06142d"/>
-            </linearGradient>
-            <linearGradient id="blue" x2=".45" y2="1">
-              <stop stop-color="#72c2ff"/><stop offset=".33" stop-color="#458eff"/><stop offset="1" stop-color="#1949ca"/>
-            </linearGradient>
-            <linearGradient id="cover" x2=".7" y2="1">
-              <stop stop-color="#387bfc"/><stop offset="1" stop-color="#123baa"/>
-            </linearGradient>
-            <radialGradient id="shadow">
-              <stop stop-color="#02091d" stop-opacity=".85"/><stop offset="1" stop-color="#02091d" stop-opacity="0"/>
-            </radialGradient>
-            <path id="spark" d="M0-11Q1-1 10 0 1 1 0 11-1 1-10 0-1-1 0-11"/>
-            <g id="page">
-              <path d="M191 183Q169 165 113 161L119 214 190 236Z" fill="#a9c7ff"/>
-              <path d="M190 183Q171 163 121 156L123 202Z" fill="#f3f8ff"/>
-              <path d="M190 187Q154 168 106 166L116 223Q159 225 190 241Z" fill="url(#cover)" stroke="#669eff" stroke-width="2.5" stroke-linejoin="round"/>
-              <path d="M129 183 164 191M131 191 153 196" stroke="#89bcff" stroke-linecap="round" stroke-width="3" opacity=".65"/>
-              <path d="M117 186C100 179 90 198 97 212Q100 220 113 220L124 217C137 212 134 196 126 195Q126 189 117 186Z" fill="url(#shell)" stroke="#80aaf0" stroke-width="1.4"/>
-              <path d="M115 197 126 195M117 207 128 205" stroke="#8aacde" stroke-width="2.3" stroke-linecap="round"/>
-            </g>
-          </defs>
-          <ellipse cx="190" cy="240" rx="116" ry="15" fill="url(#shadow)"/>
-          <g fill="#77b9ff">
-            <use href="#spark" x="76" y="79"/><use href="#spark" x="297" y="164"/>
-            <use href="#spark" transform="translate(252 25) scale(.58)"/>
-            <circle cx="62" cy="162" r="3"/><circle cx="120" cy="38" r="2.5"/><circle cx="320" cy="130" r="2"/>
-          </g>
-          <g fill="#f8be56">
-            <use href="#spark" transform="translate(84 181) scale(.68)"/>
-            <use href="#spark" transform="translate(287 106) scale(.7)"/>
-          </g>
-          <g transform="translate(302 58) rotate(12)">
-            <path d="M-17 16Q-25 11-25 0C-25-29 25-29 25 0Q24 23-6 20L-20 28Z" fill="url(#blue)" stroke="#66aeff" stroke-width="1.5"/>
-            <path d="M-7-6A7 6 0 1 1 4 0Q0 2 0 4" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
-            <circle cy="10" r="2.3" fill="white"/>
-          </g>
-          <path d="M127 206Q132 138 190 142T253 206" fill="url(#blue)"/>
-          <path d="M158 150Q190 181 222 150" fill="none" stroke="#122f68" stroke-width="12"/>
-          <g transform="rotate(-6 190 109)">
-            <path d="M190 65 190 29" stroke="#7fb9ff" stroke-width="6"/>
-            <circle cx="190" cy="26" r="11" fill="url(#blue)" stroke="#87cbff" stroke-width="2"/>
-            <ellipse cx="187" cy="22" rx="4" ry="2" fill="white"/>
-            <rect x="93" y="81" width="194" height="55" rx="22" fill="url(#blue)" stroke="#659bff" stroke-width="2"/>
-            <rect x="107" y="45" width="166" height="119" rx="54" fill="url(#shell)" stroke="#a6caff" stroke-width="2"/>
-            <path d="M129 68Q145 46 199 50" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
-            <rect x="120" y="64" width="140" height="89" rx="40" fill="#6592d7" stroke="#effaff" stroke-width="3"/>
-            <rect x="122" y="67" width="136" height="84" rx="39" fill="url(#glass)"/>
-            <path d="M134 93Q143 72 177 74" stroke="#96c7ff" stroke-opacity=".31" stroke-width="4" fill="none" stroke-linecap="round"/>
-            <g fill="#60e3ff">
-              <rect x="154" y="94" width="13" height="25" rx="6.5"/>
-              <rect x="213" y="94" width="13" height="25" rx="6.5"/>
-            </g>
-            <path d="M181 121Q190 132 199 121" fill="none" stroke="#92ebff" stroke-width="4" stroke-linecap="round"/>
-            <path d="M145 122h8M227 122h8" fill="none" stroke="#579bff" stroke-width="5" stroke-linecap="round"/>
-          </g>
-          <use href="#page"/><use href="#page" transform="translate(380 0) scale(-1 1)"/>
-          <path d="M190 188V239" stroke="#8cb8ff" stroke-width="4" stroke-linecap="round"/>
-        </svg>
-        <h2>You teach. <span>Kabir learns.</span></h2>
-        <p>Kabir will make a mistake on purpose. Explain the fix in your own words, then test what he learned.</p>
-        <div class="path" aria-label="Explain, then test, then review">
-          <span><i data-icon="message"></i>Explain</span><i data-icon="arrow"></i>
-          <span><i data-icon="flask"></i>Test</span><i data-icon="arrow"></i>
-          <span><i data-icon="checklist"></i>Review</span>
-        </div>
+        <div class="eyebrow">Learn by teaching</div>
+        <h2>Think you know it?<br><em>Try teaching it.</em></h2>
+        <p>Kabir makes a mistake on purpose. Explain the fix, then test him on a new example.</p>
       </div>
+      <svg class="contours" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">
+        <defs><path id="curve" d="M-60 95 C180 -85 310 310 560 110 S820 30 910 85"/></defs>
+        <use href="#curve"/>
+      </svg>
     </div>
     <section id="lesson" hidden>
       <div id="chat" tabindex="0" aria-label="Lesson messages" aria-live="polite"></div>
@@ -222,12 +175,32 @@
       <button id="viewReview" class="primary" hidden>View lesson options<i data-icon="arrow"></i></button>
     </section>
   </section>
+  <section class="panel" id="pathView" aria-labelledby="pathTitle" hidden>
+    <div class="bar">
+      <button class="ghost" id="editPath"><i data-icon="back"></i>Lesson setup</button>
+      <span class="push" id="pathContext"></span>
+    </div>
+    <div class="path-body">
+      <div class="overline">Learning path</div>
+      <h1 id="pathTitle" tabindex="-1"></h1>
+      <p class="intro">Choose a subtopic to teach Kabir.</p>
+      <div class="path-progress">
+        <strong id="totals" role="status"></strong>
+        <progress id="pathMeter" aria-label="Subtopics mastered"></progress>
+      </div>
+      <div id="filters" role="group" aria-label="Filter by difficulty"></div>
+      <div id="pathList"></div>
+      <p class="hint" id="storageHint"></p>
+      <button class="ghost" id="forget">Remove saved path</button>
+    </div>
+  </section>
 </main>
 <div role="status" id="status" aria-live="polite"></div>
 <footer><span>TeachBack <span class="muted">by Mayank Garg</span></span><span class="privacy">Avoid private information. Verify answers with your notes.</span><span class="powered"><i data-icon="wave"></i> Powered by Sarvam AI</span></footer>
 <dialog id="library" aria-labelledby="libraryHeading">
   <div class="modal-title"><h2 id="libraryHeading">Choose a topic</h2><button class="ghost square close" aria-label="Close topics"><i data-icon="x"></i></button></div>
   <div class="input-box"><i data-icon="search"></i><input type="search" aria-label="Search topics" id="search" placeholder="Find a topic…" autocomplete="off"></div>
+  <section id="saved" hidden><h3>Saved learning paths</h3><div id="savedList"></div></section>
   <div id="results"></div>
 </dialog>
 <dialog id="discoverDialog" aria-labelledby="discoverHeading">
@@ -252,12 +225,12 @@
 <dialog id="guide" aria-labelledby="guideHeading">
   <div class="modal-title"><h2 id="guideHeading">How it works</h2><button class="ghost square close" aria-label="Close help"><i data-icon="x"></i></button></div>
   <ol>
-    <li><b>Choose any topic.</b> Type a subject or description. Sarvam suggests English titles after a pause. Pick one with the arrow keys and Enter, or press Enter directly to teach your own wording. You can also find topics from the Notes tab.</li>
+    <li><b>Choose a level and topic.</b> Explore subtopics to open a learning path, or use Quick Teach for a single lesson. Enter opens the path. Find saved paths under Topics.</li>
     <li><b>Explain.</b> Find Kabir’s mistake and correct it by typing or speaking. Use Ctrl + Enter to submit. You can also listen to or translate his replies.</li>
     <li><b>Test Kabir.</b> After your first explanation, ask a new question. The exam uses your explanations without your reference notes.</li>
     <li><b>Review.</b> Finish the lesson to see gaps and save a copy of the conversation.</li>
   </ol>
-  <p class="hint">Your lesson text and submitted files or recordings go to Sarvam. This tab keeps your lesson until you refresh or start over.</p>
+  <p class="hint">Your lesson text and submitted files or recordings go to Sarvam. Lesson conversations clear on refresh. This browser remembers up to eight paths and your self-ratings. Remove a path from its page.</p>
 </dialog>
 <script src="/lesson.js"></script>
 </body>

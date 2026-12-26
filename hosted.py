@@ -11,7 +11,7 @@ from urllib.error import HTTPError
 import app
 import sarvam
 
-PUBLIC = app.UPLOADS | {"/lesson", "/exam", "/discover", "/listen", "/translate"}
+PUBLIC = app.UPLOADS | {"/lesson", "/exam", "/path", "/discover", "/listen", "/translate"}
 
 
 class Limits:

@@ -64,6 +64,37 @@ class HostingTests(unittest.TestCase):
         for path in ("/plan", "/dub", "/export", "/other"):
             self.assertEqual(self.call(path, {})[0], 404)
 
+    @patch("sarvam.chat")
+    def test_learning_path_and_lesson_context(self, chat):
+        topics = [{"title": title, "difficulty": difficulty} for title, difficulty in
+                  [("Tree Terminology", "Easy"), ("Traversals", "Medium"), ("Diameter", "Hard")]]
+        chat.return_value = json.dumps({"topics": topics + [topics[0], {}, {"title": "Trees in DSA", "difficulty": "Easy"}]})
+        data = dict(language="Hinglish", level="Interview Prep", topic="Trees in DSA", notes="private notes")
+        self.assertEqual(self.call("/path", data), (200, {"topics": topics}))
+        messages, _, model = chat.call_args.args
+        self.assertEqual(model, "sarvam-105b")
+        self.assertIn("Interview Prep", messages[0]["content"])
+        self.assertNotIn("private notes", str(messages))
+        chat.return_value = "Question"
+        data.update(parent=data["topic"], topic="Traversals", turns=[], review=False)
+        self.assertEqual(self.call("/lesson", data)[0], 200)
+        self.assertIn("Trees in DSA", chat.call_args.args[0][1]["content"])
+        data.update(turns=["Mistake", "My explanation", "Follow up"], review=True, question="Example?")
+        for route in ("/lesson", "/exam"):
+            self.assertEqual(self.call(route, data)[0], 200)
+            self.assertIn("Interview Prep", chat.call_args.args[0][0]["content"])
+        self.assertNotIn("private notes", str(chat.call_args.args[0]))
+        self.assertIn("Trees in DSA", str(chat.call_args.args[0]))
+
+    @patch("sarvam.chat")
+    def test_path_validation(self, chat):
+        for level in ["unknown", [], None]:
+            self.assertEqual(self.call("/path", dict(level=level, language="English", topic="Trees"))[0], 400)
+        self.assertEqual(self.call("/path", dict(language="English", topic="  "))[0], 400)
+        chat.assert_not_called()
+        chat.return_value = '{"topics":[]}'
+        self.assertEqual(self.call("/path", dict(language="English", topic="Trees"))[0], 502)
+
     def test_origin_session_and_size(self):
         for args in ({"HTTP_ORIGIN": ""}, {"HTTP_ORIGIN": "https://elsewhere.example"},
                      {"HTTP_HOST": "elsewhere.example"}, {"HTTP_X_TEACHBACK_SESSION": ""}):

@@ -9,6 +9,12 @@ function statusText(text) {
 }
 const state = { turns: [], record: [], report: '', busy: false, tests: 0 };
 let config, recorder, timer;
+const contour = document.querySelector('.contours use');
+for (let i = 1; i < 20; i++) {
+  const line = contour.cloneNode();
+  line.setAttribute('transform', 'translate(0 ' + (i * 7) + ') rotate(' + (-i * 0.6) + ' 400 120)');
+  contour.parentNode.append(line);
+}
 
 // All icons are local so the classroom can load without a CDN.
 const icons = {
@@ -76,7 +82,7 @@ async function request(path, args, file, language) {
 
 function lock(locked) {
   document.querySelectorAll('button, textarea, select, input').forEach(x => x.disabled = locked);
-  if (!config) el('go').disabled = true;
+  if (!config) el('go').disabled = el('quick').disabled = true;
 }
 async function run(label, action) {
   if (state.busy) return;
@@ -107,6 +113,7 @@ function button(container, title, fn) {
 }
 
 const topics = {
+  'Data Structures and Algorithms': ['Trees in DSA', 'Graphs', 'Linked Lists'],
   'Computer Science': ['Binary Search', 'Mealy vs Moore Machines', 'Time Complexity', 'Sequence Detectors', 'Recursion', 'Database Indexing'],
   'Math & Machine Learning': ['Gradient Descent', 'Conditional Probability', 'Linear Regression', 'Matrix Multiplication'],
   'Computer Science · Machine Learning': ['Neural Networks', 'Artificial Neural Networks (ANN)', 'Feedforward Neural Networks', 'Convolutional Neural Networks (CNN)', 'Recurrent Neural Networks (RNN)', 'Backpropagation'],
@@ -121,8 +128,9 @@ function showNotes(open) {
   el('setup').hidden = open;
   el('notesPane').hidden = !open;
   el('notesBack').hidden = !open;
-  el('go').hidden = open || started;
-  el('reset').hidden = open || !started;
+  el('actions').hidden = open || started;
+  el('returnPath').hidden = open || !started || !selectedTopic;
+  el('reset').hidden = open || !started || !!selectedTopic;
   for (const [id, active] of [['setupTab',!open],['notesTab',open]]) {
     el(id).classList.toggle('active', active);
     el(id).setAttribute('aria-pressed', String(active));
@@ -180,6 +188,7 @@ function chooseTopic(topic) {
 }
 function searchTopics() {
   const query = el('search').value.trim().toLowerCase();
+  showSaved(query);
   const results = el('results');
   results.replaceChildren();
   for (const [category, list] of Object.entries(topics)) {
@@ -203,7 +212,7 @@ el('topics').onclick = () => {
 };
 el('help').onclick = () => el('guide').showModal();
 document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
-for (const topic of ['Mealy vs Moore Machines','Gradient Descent','Photosynthesis']) {
+for (const topic of ['Trees in DSA','Gradient Descent','Photosynthesis']) {
   button(el('suggestions'), topic, () => chooseTopic(topic));
 }
 el('shuffle').onclick = () => {
@@ -289,9 +298,10 @@ function suggest() {
   const key = normalize(query);
   const local = catalog.filter(item => normalize(item.topic).includes(key))
     .sort((a,b) => Number(normalize(b.topic).startsWith(key)) - Number(normalize(a.topic).startsWith(key)));
-  const hint = 'Choose a title or press Enter to start with your wording.';
-  if (cache.has(key) || key.length < 3 || !config) {
-    renderMatches(query, local, cache.get(key), hint);
+  const cacheKey = el('level').value + ':' + key;
+  const hint = 'Choose a title or press Enter to explore your topic.';
+  if (cache.has(cacheKey) || key.length < 3 || !config) {
+    renderMatches(query, local, cache.get(cacheKey), hint);
     return;
   }
   const version = generation;
@@ -308,10 +318,10 @@ function suggest() {
     recentSearches.push(now);
     el('topicHint').textContent = 'Finding related topics…';
     try {
-      const data = await request('discover', {query, notes:''});
+      const data = await request('discover', {level:el('level').value, query, notes:''});
       if (version !== generation) return;
       if (cache.size >= 40) cache.delete(cache.keys().next().value);
-      cache.set(key, data);
+      cache.set(cacheKey, data);
       renderMatches(query, local, data, hint);
     } catch {
       if (version === generation) el('topicHint').textContent = 'AI suggestions unavailable. You can still teach your topic.';
@@ -319,6 +329,7 @@ function suggest() {
   }, 800);
 }
 
+el('level').onchange = closeMatches;
 field.oninput = event => event.isComposing ? closeMatches() : suggest();
 field.oncompositionend = suggest;
 field.onclick = () => { if (menu.hidden && field.value.trim()) suggest(); };
@@ -374,7 +385,7 @@ el('discoverForm').onsubmit = event => {
   el('discoverResults').hidden = true;
   run('Identifying lesson topics...', async () => {
     try {
-      const data = await request('discover', {query, notes});
+      const data = await request('discover', {level:el('level').value, query, notes});
       el('discoverSubject').textContent = data.subject;
       const list = el('discoverChoices');
       list.replaceChildren();
@@ -430,7 +441,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.body.classList.contains('focused')) focusMode(false);
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.repeat) {
     e.preventDefault();
-    if (!el('go').hidden) el('go').click();
+    if (!el('pathView').hidden) return;
+    if (!el('actions').hidden) el('go').click();
     else if (!el('teach').hidden && !el('lesson').hidden) {
       if (!el('exam').hidden) el('ask').click();
       else if (!el('compose').hidden) el('send').click();
@@ -438,12 +450,172 @@ document.addEventListener('keydown', e => {
   }
 });
 
+// Keep only the syllabus and self-ratings on this device. Never store notes or chat.
+const pathKey = 'teachback.paths.v1';
+const difficulties = ['Easy', 'Medium', 'Hard'];
+const ratings = ['Reviewed', 'Mastered', 'Needs revision'];
+let currentPath, selectedTopic, filter = 'All', savedPaths = [], persistent = true;
+try {
+  const stored = JSON.parse(localStorage.getItem(pathKey) || '[]');
+  savedPaths = stored.filter(p => p && typeof p.topic === 'string' &&
+    [...el('level').options].some(o => o.value === p.level) &&
+    Array.isArray(p.topics) && p.topics.length && p.topics.every(t =>
+      t && typeof t.title === 'string' && difficulties.includes(t.difficulty) &&
+      (!t.status || ratings.includes(t.status)))).slice(0, 8);
+} catch { persistent = false; }
+
+function savePaths() {
+  try {
+    localStorage.setItem(pathKey, JSON.stringify(savedPaths));
+    persistent = true;
+  } catch { persistent = false; }
+  el('storageHint').textContent = persistent
+    ? 'Your last 8 paths and self-ratings are saved in this browser. Notes and chats stay out of saved paths.'
+    : 'Storage unavailable. This path is only available until you refresh.';
+}
+function showSaved(query) {
+  const list = el('savedList');
+  list.replaceChildren();
+  for (const path of savedPaths) {
+    if (!normalize(path.topic + ' ' + path.level).includes(query)) continue;
+    button(list, path.topic + ' · ' + path.level, () => {
+      el('library').close();
+      showNotes(false);
+      openPath(path);
+    }).className = 'light';
+  }
+  el('saved').hidden = !list.childElementCount;
+}
+function pathMode(open) {
+  el('workspace').classList.toggle('browsing', open);
+  el('pathView').hidden = !open;
+  el('topics').hidden = open || !!state.turns.length;
+}
+function openPath(path) {
+  currentPath = path;
+  selectedTopic = null;
+  filter = 'All';
+  field.value = path.topic;
+  el('level').value = path.level;
+  savedPaths = [path, ...savedPaths.filter(p => p !== path)].slice(0, 8);
+  savePaths();
+  renderPath();
+}
+function renderPath() {
+  pathMode(true);
+  const {topic, level, topics} = currentPath;
+  el('pathTitle').textContent = topic;
+  el('pathContext').textContent = level + ' · ' + lang();
+  const count = topics.filter(t => t.status === 'Mastered').length;
+  el('totals').textContent = count + ' of ' + topics.length + ' mastered';
+  el('pathMeter').max = topics.length;
+  el('pathMeter').value = count;
+  el('filters').replaceChildren();
+  for (const label of ['All', ...difficulties]) {
+    if (label !== 'All' && !topics.some(t => t.difficulty === label)) continue;
+    button(el('filters'), label, () => { filter = label; renderRows(); });
+  }
+  renderRows();
+  el('pathView').scrollTop = 0;
+  el('pathTitle').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function renderRows() {
+  for (const b of el('filters').children) b.setAttribute('aria-pressed', String(filter === b.textContent));
+  const list = el('pathList');
+  list.replaceChildren();
+  currentPath.topics.forEach((topic, index) => {
+    if (filter !== 'All' && filter !== topic.difficulty) return;
+    const row = button(list, '', () => step(false, topic));
+    for (const value of [String(index + 1).padStart(2, '0'), topic.title,
+                         topic.status || 'Unattempted', topic.difficulty]) {
+      const span = document.createElement('span');
+      span.textContent = value;
+      row.append(span);
+    }
+    row.dataset.difficulty = topic.difficulty;
+    row.dataset.status = topic.status || '';
+    const arrow = document.createElement('i');
+    drawIcon(arrow, 'right');
+    row.append(arrow);
+  });
+}
+function explore() {
+  const topic = field.value.trim();
+  if (!topic) return statusText('Enter a topic to explore.');
+  const level = el('level').value;
+  const existing = savedPaths.find(p => p.level === level && normalize(p.topic) === normalize(topic));
+  if (existing) return openPath(existing);
+  run('Building your learning path…', async () => {
+    const {topics} = await request('path', {topic, level});
+    openPath({topic, level, topics});
+  });
+}
+function editPath() {
+  pathMode(false);
+  currentPath = null;
+  field.focus();
+}
+el('editPath').onclick = editPath;
+el('forget').onclick = () => {
+  if (!confirm('Remove this learning path and its progress from this browser?')) return;
+  savedPaths = savedPaths.filter(p => p !== currentPath);
+  savePaths();
+  editPath();
+  if (!persistent) statusText('Storage unavailable. Could not update saved paths.');
+};
+document.querySelector('nav a').onclick = () => {
+  if (!state.busy && !el('pathView').hidden) editPath();
+};
+function rate(status) {
+  selectedTopic.status = status;
+  savePaths();
+  el('mastered').setAttribute('aria-pressed', String(status === 'Mastered'));
+  el('revise').setAttribute('aria-pressed', String(status === 'Needs revision'));
+  if (!persistent) statusText('Storage unavailable. Progress only lasts until refresh.');
+}
+el('mastered').onclick = () => rate('Mastered');
+el('revise').onclick = () => rate('Needs revision');
+el('returnPath').onclick = () => {
+  if ((!state.report || el('answer').value.trim()) && !confirm('Leave this lesson and clear the conversation?')) return;
+  clearInterval(state.clock);
+  focusMode(false);
+  document.body.classList.remove('in-lesson');
+  document.querySelectorAll('audio').forEach(a => a.pause());
+  Object.assign(state, {turns: [], record: [], report: '', tests: 0, job: null});
+  selectedTopic = null;
+  el('chat').replaceChildren();
+  el('teach').reset();
+  el('notes').readOnly = false;
+  el('notes').placeholder = 'Paste or check your notes here before starting.';
+  el('notesInfo').textContent = 'Read file sends the document to Sarvam. Check the text before starting.';
+  el('notesBack').querySelector('span').textContent = 'Back to setup';
+  el('setupLabel').textContent = 'Lesson setup';
+  el('summaryState').textContent = 'Current lesson';
+  el('progress').textContent = 'Correct Kabir in your own words.';
+  el('timer').textContent = '00:00';
+  el('testHint').textContent = 'Ask him to apply your explanation.';
+  el('reviewHint').textContent = 'See what stuck and what to revisit.';
+  el('meta').textContent = 'Waiting to start';
+  el('download').removeAttribute('href');
+  el('dub').textContent = 'Create audio recap';
+  el('dubLang').parentElement.hidden = false;
+  el('recap').open = false;
+  for (const id of ['start','welcome','defaults','noteEditor','discoverNotes','teach','dub']) el(id).hidden = false;
+  for (const id of ['lesson','summary','focus','assess','finish','viewReview','rating','download']) el(id).hidden = true;
+  showTest(false);
+  showNotes(false);
+  counts();
+  renderPath();
+};
+
 function startClassroom() {
+  pathMode(false);
   document.body.classList.add('in-lesson');
   for (const id of ['welcome','start','topics','defaults','noteEditor','discoverNotes']) el(id).hidden = true;
   for (const id of ['lesson','summary','focus']) el(id).hidden = false;
   el('title').textContent = payload().topic;
-  el('sessionLang').textContent = lang();
+  el('sessionLang').textContent = el('level').value + ' · ' + lang();
   el('setupLabel').textContent = 'Lesson';
   el('notesBack').querySelector('span').textContent = 'Back to lesson';
   el('notes').readOnly = true;
@@ -525,21 +697,27 @@ function bubble(name, text, style = '') {
   });
 }
 
-function payload() {
-  return {topic:el('topic').value.trim(), notes:el('notes').value.trim(), turns:state.turns};
+function payload(subtopic = selectedTopic) {
+  const subject = subtopic ? {topic:subtopic.title, parent:currentPath.topic} : {topic:field.value.trim()};
+  return {...subject, level:el('level').value, notes:el('notes').value.trim(), turns:state.turns};
 }
 
-function step(review=false) {
+function step(review=false, subtopic=selectedTopic) {
   const answer = el('answer').value.trim();
   const first = !state.turns.length;
   if (!payload().topic || (!first && !review && !answer)) return statusText('Please enter some text.');
   if (review && answer && !confirm('Review only your submitted explanations? The current draft will be skipped.')) return;
   run(review ? 'Reviewing your teaching…' : 'Kabir is thinking…', async () => {
     const next = first || review ? state.turns : [...state.turns,answer];
-    const data = await request('lesson', {...payload(),turns:next,review});
+    const data = await request('lesson', {...payload(subtopic),turns:next,review});
+    if (first) selectedTopic = subtopic;
     if (!first && !review) bubble('You',answer,'human');
     if (review) {
       state.report = data.text;
+      if (selectedTopic) {
+        el('rating').hidden = false;
+        rate(selectedTopic.status || 'Reviewed');
+      }
       clearInterval(state.clock);
       focusMode(false);
       showNotes(false);
@@ -639,7 +817,9 @@ el('read').onclick = () => {
 el('start').onsubmit = e => {
   e.preventDefault();
   closeMatches();
-  if (config && !state.turns.length) step();
+  if (!config || state.turns.length || state.busy) return;
+  if (e.submitter === el('quick')) step();
+  else explore();
 };
 el('teach').onsubmit = e => {
   e.preventDefault();
@@ -712,7 +892,7 @@ fetch('/config').then(r=>{
   el('recap').hidden = Boolean(data.hosted);
   options(el('lang'),null,'Hinglish');
   options(el('docLang'),null,'English');
-  el('go').disabled = false;
+  el('go').disabled = el('quick').disabled = false;
 }).catch(()=>{
   config = null;
   el('go').disabled = true;

@@ -27,7 +27,7 @@ h2 { font-size: 19px; letter-spacing: -.4px }
 button, input, textarea, select { font: inherit; color: inherit; min-width: 0 }
 a { color: var(--blue); text-decoration: none }
 :focus-visible { outline: 2px solid #84bcff; outline-offset: 3px }
-button, .ghost, .row, .tools, .editor-bar, .brand, nav, nav a, .utilities, .bar, .bar h2, .top-inner, .powered, .path, .path span, footer, .modal-title, .input-box {
+button, .ghost, .row, .tools, .editor-bar, .brand, nav, nav a, .utilities, .bar, .bar h2, .top-inner, .powered, footer, .modal-title, .input-box {
   display: flex; align-items: center; gap: 9px;
 }
 button, .ghost, nav a, i {
@@ -172,27 +172,60 @@ label, .label-row { color: #dde7f8; font-size: 14px; font-weight: 600; display: 
 #notes:read-only { min-height: 270px }
 #notesPane .field { margin-top: 20px }
 
-/* Kabir's welcome screen */
+/* A quiet typographic opening above a navy contour pattern. */
 #welcome {
-  flex: 1; display: grid; place-items: center; position: relative; isolation: isolate; overflow: auto;
-  background: radial-gradient(ellipse 60% 62% at 50% 39%, #18396b8c, transparent 85%), #0d182b;
+  flex: 1; display: grid; place-items: center; position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(ellipse at 55% 55%, #17325a66, transparent 72%), #0c172a;
 }
-#welcome::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: radial-gradient(circle, #6284b642 1px, transparent 1.3px) center / 22px 22px;
-  mask-image: radial-gradient(ellipse 74% 64% at 50% 38%, black 20%, transparent 94%);
+.contours {
+  position: absolute; inset: auto 0 0; width: 100%; height: 32%; z-index: -1;
+  fill: none; stroke: #599cff; stroke-opacity: .19; stroke-width: .85;
+  mask-image: linear-gradient(transparent, black 50%);
 }
-.welcome-content { text-align: center; padding: 18px 24px 36px; max-width: 100% }
-.kabir { display: block; width: min(100%, 42vh, 392px); margin: 0 auto 17px }
-.welcome-content h2 { font-size: clamp(27px, 2.6vw, 42px); line-height: 1.25; letter-spacing: -.04em; font-weight: 680 }
-.welcome-content h2 span { color: #69a7ff }
-.welcome-content p { margin: 14px auto 0; max-width: 420px; color: var(--secondary); line-height: 1.75; text-wrap: balance }
-.path { margin: 36px auto 0; justify-content: center; gap: clamp(11px, 1.45vw, 25px) }
-.path span { color: #d6e1f4; font-weight: 550; font-size: 14px }
-.path span i { padding: 8px; border-radius: 9px; color: #7ab3ff; background: #1a345c }
-.path span:nth-child(3) i { color: #f4b959; background: #382f26 }
-.path span:last-child i { color: #62dec5; background: #13373d }
-.path > i { color: #62799a }
+.welcome-content { padding: 24px 24px 10%; text-align: center }
+.eyebrow {
+  font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .2em;
+  color: #92bafa; margin-bottom: 24px;
+}
+.welcome-content h2 { font-size: clamp(38px, 4vw, 69px); letter-spacing: -.055em; line-height: 1.09 }
+.welcome-content em { font: italic 1.07em Georgia, serif; letter-spacing: -.045em; color: #86b8ff }
+.welcome-content p { margin: 24px auto 0; max-width: 430px; color: #b0c3df; line-height: 1.7; text-wrap: balance }
+.settings, #actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px }
+.settings label { min-width: 0; margin: 0 }
+.settings select { display: block; padding-inline: 9px; margin-top: 9px; color: var(--text); font-weight: 400; height: 46px }
+#actions { grid-template-columns: 1.5fr 1fr }
+#actions button { padding: 10px 4px; min-height: 46px; gap: 6px }
+#rating { padding: 16px 0; border-block: 1px solid var(--line) }
+#rating [aria-pressed=true], #filters [aria-pressed=true] { color: #cce2ff; background: #1c3a68; border-color: #5085d1 }
+#savedList { display: grid; gap: 6px }
+#savedList button { justify-content: start; overflow-wrap: anywhere; text-align: left }
+.subline { flex-wrap: wrap }
+
+/* Learning path */
+main.browsing { grid-template-columns: 1fr; grid-template-rows: 1fr; max-width: 1040px }
+.browsing .sidebar, .browsing .classroom { display: none }
+#pathView { display: block; overflow: auto }
+#pathView .bar { padding: 0 18px; gap: 6px }
+#pathContext, #totals { font-size: 13px; color: var(--secondary) }
+.path-body { padding: var(--pad) }
+#pathTitle { outline: none; font-size: clamp(24px, 3vw, 36px) }
+.path-progress { display: flex; align-items: center; gap: 15px; margin: 20px 0 }
+#pathMeter { flex: 1; max-width: 240px; min-width: 0; height: 8px; accent-color: #5bafff }
+#filters { display: flex; gap: 6px; margin-bottom: 12px }
+#filters button { padding: 7px 14px; font-size: 13px; border: 1px solid var(--line) }
+#pathList { border-top: 1px solid var(--line) }
+#pathList button {
+  display: grid; grid-template-columns: 32px 1fr 115px 76px 18px;
+  width: 100%; padding: 17px 12px; text-align: left; border-radius: 0;
+  border-bottom: 1px solid var(--line); font-weight: 450; font-size: 13px; color: var(--muted);
+}
+#pathList button:hover { background: #162a46 }
+#pathList span:first-child { font-variant-numeric: tabular-nums }
+#pathList span:nth-child(2) { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere }
+[data-difficulty=Easy] span:last-of-type, [data-status=Mastered] span:nth-child(3) { color: #5dd9bb }
+[data-difficulty=Medium] span:last-of-type, [data-status="Needs revision"] span:nth-child(3) { color: #ffc46b }
+[data-difficulty=Hard] span:last-of-type { color: #ff8f99 }
+#forget { font-size: 12px; margin: 8px 0 0 -10px }
 
 /* Active lesson and review */
 .overline { color: var(--blue); font-weight: 650; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 10px }
@@ -301,13 +334,11 @@ dialog::backdrop { background: #020712b8; backdrop-filter: blur(4px) }
   .drop { min-height: 74px; padding-block: 12px }
   .chips { margin-top: 9px }
   .input-box { height: 43px }
-  .path { margin-top: 27px }
 }
 @media (max-width: 1000px) {
   .chips { gap: 5px }
   .chips button { padding-inline: 7px }
   .bar { gap: 17px; padding-left: 15px }
-  .path span { font-size: 13px; gap: 7px }
   #charCount { display: none }
 }
 @media (min-width: 861px) and (max-height: 695px) {
@@ -324,11 +355,6 @@ dialog::backdrop { background: #020712b8; backdrop-filter: blur(4px) }
   .drop { padding: 9px 12px; min-height: 61px }
   .drop small { margin-top: 1px }
   .chips { margin-top: 7px }
-  .welcome-content { padding-block: 12px 22px }
-  .kabir { margin-bottom: 10px }
-  .welcome-content h2 { font-size: 29px }
-  .welcome-content p { margin-top: 9px; font-size: 14px }
-  .path { margin-top: 21px }
   .editor textarea { height: 50px }
 }
 @media (max-width: 860px) {
@@ -340,11 +366,7 @@ dialog::backdrop { background: #020712b8; backdrop-filter: blur(4px) }
   main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 12px; padding-top: 12px; max-width: 680px }
   .classroom { grid-row: 1 }
   .side-scroll { overflow: visible; flex: auto }
-  body:not(.in-lesson) .classroom .bar, .path, #focus, .privacy, #help span, kbd { display: none }
-  .welcome-content { padding: 18px; display: grid; grid-template-columns: 30% 1fr; align-items: center; column-gap: 12px; text-align: left }
-  .welcome-content h2 { font-size: clamp(19px, 4.2vw, 27px); align-self: end }
-  .welcome-content p { font-size: 13px; line-height: 1.55; margin: 6px 0 0; text-wrap: pretty; align-self: start }
-  .kabir { grid-row: 1 / 3; width: 100%; margin: 0 }
+  body:not(.in-lesson) .classroom .bar, #focus, .privacy, #help span, kbd { display: none }
   h1 { font-size: 22px }
   .field { margin-top: 19px }
   .drop { min-height: 74px; padding: 13px }
@@ -366,9 +388,6 @@ dialog::backdrop { background: #020712b8; backdrop-filter: blur(4px) }
   .utilities { gap: 0 }
   #help { margin: 0 }
   nav .ghost { font-size: 13px; gap: 5px }
-  .welcome-content { padding: 15px 13px; grid-template-columns: 27% 1fr; gap: 0 11px }
-  .welcome-content p { font-size: 12px }
-  .kabir { width: 124%; margin-left: -12% }
   .chips button { font-size: 11px }
   input:not([type=file]), .editor textarea, select, .input-box select { font-size: 16px }
   .input-box { height: 44px; gap: 8px }
@@ -392,9 +411,35 @@ dialog::backdrop { background: #020712b8; backdrop-filter: blur(4px) }
   .drop-icon { padding: 7px }
   .drop small { font-size: 11px }
   #assess i, .editor-bar .primary i, .powered i { display: none }
-  .welcome-content h2 { font-size: 17px }
   footer { font-size: 10px }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important }
+}
+
+@media (max-width: 860px) {
+  .welcome-content { padding: 22px 15px 24px }
+  .eyebrow { display: none }
+  .welcome-content h2 { font-size: clamp(30px, 6vw, 38px) }
+  .welcome-content p { font-size: 13px; line-height: 1.55; margin: 12px auto 0 }
+  .contours { height: 20% }
+  #start .field { margin-top: 15px }
+  .side-bottom { padding-block: 12px }
+  #pathView { overflow: visible }
+}
+@media (max-width: 610px) {
+  #pathView .bar { padding-inline: 6px; height: auto; min-height: 48px }
+  #editPath { font-size: 12px; flex-shrink: 0 }
+  #pathContext { text-align: right; padding: 6px; font-size: 12px }
+  #filters button { padding-inline: 9px; font-size: 12px }
+  #pathList button { grid-template-columns: 1fr auto 16px; padding: 15px 2px; gap: 5px }
+  #pathList span:first-child { display: none }
+  #pathList span:nth-child(3) { grid-row: 2; grid-column: 1; font-size: 12px }
+  #pathList i { grid-column: 3; grid-row: 1 / 3 }
+  #actions button, .settings label { font-size: 13px }
+  .settings select { padding-inline: 4px; font-size: 14px }
+}
+@media (max-width: 370px) {
+  .settings { grid-template-columns: 1fr }
+  #go i { display: none }
 }
