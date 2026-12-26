@@ -114,7 +114,7 @@ def send(path, key, payload=None, upload=None, managed=False):
             raise ReplyError("NOT_JSON", "Expected JSON from Sarvam. Check your network or sign-in page.") from None
 
 
-def _chat_text(response):
+def _chat_text(response, max_chars=2500):
     """Read only the visible answer, never reasoning, metadata or tool calls."""
     if isinstance(response, dict) and "choices" not in response and "data" in response:
         response = response["data"]
@@ -144,19 +144,19 @@ def _chat_text(response):
     text = (text or "").strip()
     if not text:
         raise ReplyError("EMPTY_REPLY", "Sarvam returned no visible answer. Try again shortly.")
-    if len(text) > 2500:
+    if len(text) > max_chars:
         raise ReplyError("LONG_REPLY", "The answer was too long for this lesson. Try a narrower topic.")
     return text
 
 
-def chat(messages, key, model=DIALOGUE):
+def chat(messages, key, model=DIALOGUE, *, syllabus=False):
     # Bound automatic recovery to one extra generation. Do not retry auth failures,
     # quota limits, refusals, network failures or non-chat responses.
     def completion(selected):
-        payload = {"model": selected, "messages": messages, "max_tokens": 2048, "stream": False}
+        payload = {"model": selected, "messages": messages, "max_tokens": 6144 if syllabus else 2048, "stream": False}
         if selected == FLAGSHIP:
             payload["reasoning_effort"] = None
-        return _chat_text(send("/v2/chat/completions", key, payload))
+        return _chat_text(send("/v2/chat/completions", key, payload), 24000 if syllabus else 2500)
 
     try:
         return completion(model)

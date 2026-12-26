@@ -95,6 +95,18 @@ class HostingTests(unittest.TestCase):
         chat.return_value = '{"topics":[]}'
         self.assertEqual(self.call("/path", dict(language="English", topic="Trees"))[0], 502)
 
+    @patch("sarvam.send")
+    def test_large_syllabus_has_a_separate_response_budget(self, send):
+        topics = [{"title": f"Chapter {n} in the subject", "difficulty": "Easy"} for n in range(55)]
+        content = json.dumps({"topics": topics})
+        self.assertGreater(len(content), 2500)
+        send.return_value = {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
+        self.assertEqual(self.call("/path", {"topic": "Physics", "language": "English"})[1]["topics"], topics)
+        self.assertGreater(send.call_args.args[2]["max_tokens"], 2048)
+        send.return_value = {"choices": [{"message": {"content": "Example?"}}]}
+        self.call("/lesson", dict(topic="Physics", language="English", turns=[], review=False))
+        self.assertEqual(send.call_args.args[2]["max_tokens"], 2048)
+
     @patch("sarvam.chat")
     def test_subject_breadth(self, chat):
         titles = ["Arrays", "Strings", "Linked Lists", "Stacks", "Queues", "Hashing", "Sorting",
