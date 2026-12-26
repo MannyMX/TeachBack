@@ -1,0 +1,64 @@
+<svg class="kabir" role="img" aria-label="Kabir, a smiling robot studying an open book" viewBox="0 0 380 262" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="shell" x2=".25" y2="1">
+      <stop stop-color="#fff"/><stop offset=".48" stop-color="#dfedff"/><stop offset=".8" stop-color="#a8c8ff"/><stop offset="1" stop-color="#6398ed"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".3" y2="1">
+      <stop stop-color="#2a5089"/><stop offset=".45" stop-color="#12294e"/><stop offset="1" stop-color="#06142d"/>
+    </linearGradient>
+    <linearGradient id="blue" x2=".45" y2="1">
+      <stop stop-color="#72c2ff"/><stop offset=".33" stop-color="#458eff"/><stop offset="1" stop-color="#1949ca"/>
+    </linearGradient>
+    <linearGradient id="cover" x2=".7" y2="1">
+      <stop stop-color="#387bfc"/><stop offset="1" stop-color="#123baa"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#02091d" stop-opacity=".85"/><stop offset="1" stop-color="#02091d" stop-opacity="0"/>
+    </radialGradient>
+    <path id="spark" d="M0-11Q1-1 10 0 1 1 0 11-1 1-10 0-1-1 0-11"/>
+    <g id="page">
+      <path d="M191 183Q169 165 113 161L119 214 190 236Z" fill="#a9c7ff"/>
+      <path d="M190 183Q171 163 121 156L123 202Z" fill="#f3f8ff"/>
+      <path d="M190 187Q154 168 106 166L116 223Q159 225 190 241Z" fill="url(#cover)" stroke="#669eff" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M129 183 164 191M131 191 153 196" stroke="#89bcff" stroke-linecap="round" stroke-width="3" opacity=".65"/>
+      <path d="M117 186C100 179 90 198 97 212Q100 220 113 220L124 217C137 212 134 196 126 195Q126 189 117 186Z" fill="url(#shell)" stroke="#80aaf0" stroke-width="1.4"/>
+      <path d="M115 197 126 195M117 207 128 205" stroke="#8aacde" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <ellipse cx="190" cy="240" rx="116" ry="15" fill="url(#shadow)"/>
+  <g fill="#77b9ff">
+    <use href="#spark" x="76" y="79"/><use href="#spark" x="297" y="164"/>
+    <use href="#spark" transform="translate(252 25) scale(.58)"/>
+    <circle cx="62" cy="162" r="3"/><circle cx="120" cy="38" r="2.5"/><circle cx="320" cy="130" r="2"/>
+  </g>
+  <g fill="#f8be56">
+    <use href="#spark" transform="translate(84 181) scale(.68)"/>
+    <use href="#spark" transform="translate(287 106) scale(.7)"/>
+  </g>
+  <g transform="translate(302 58) rotate(12)">
+    <path d="M-17 16Q-25 11-25 0C-25-29 25-29 25 0Q24 23-6 20L-20 28Z" fill="url(#blue)" stroke="#66aeff" stroke-width="1.5"/>
+    <path d="M-7-6A7 6 0 1 1 4 0Q0 2 0 4" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    <circle cy="10" r="2.3" fill="white"/>
+  </g>
+  <path d="M127 206Q132 138 190 142T253 206" fill="url(#blue)"/>
+  <path d="M158 150Q190 181 222 150" fill="none" stroke="#122f68" stroke-width="12"/>
+  <g transform="rotate(-6 190 109)">
+    <path d="M190 65 190 29" stroke="#7fb9ff" stroke-width="6"/>
+    <circle cx="190" cy="26" r="11" fill="url(#blue)" stroke="#87cbff" stroke-width="2"/>
+    <ellipse cx="187" cy="22" rx="4" ry="2" fill="white"/>
+    <rect x="93" y="81" width="194" height="55" rx="22" fill="url(#blue)" stroke="#659bff" stroke-width="2"/>
+    <rect x="107" y="45" width="166" height="119" rx="54" fill="url(#shell)" stroke="#a6caff" stroke-width="2"/>
+    <path d="M129 68Q145 46 199 50" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    <rect x="120" y="64" width="140" height="89" rx="40" fill="#6592d7" stroke="#effaff" stroke-width="3"/>
+    <rect x="122" y="67" width="136" height="84" rx="39" fill="url(#glass)"/>
+    <path d="M134 93Q143 72 177 74" stroke="#96c7ff" stroke-opacity=".31" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g fill="#60e3ff">
+      <rect x="154" y="94" width="13" height="25" rx="6.5"/>
+      <rect x="213" y="94" width="13" height="25" rx="6.5"/>
+    </g>
+    <path d="M181 121Q190 132 199 121" fill="none" stroke="#92ebff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M145 122h8M227 122h8" fill="none" stroke="#579bff" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <use href="#page"/><use href="#page" transform="translate(380 0) scale(-1 1)"/>
+  <path d="M190 188V239" stroke="#8cb8ff" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,99 +1,73 @@
 # TeachBack
 
-**Learn by teaching an AI student.** Kabir makes a plausible mistake, waits for your correction and asks a follow-up. Then you can test Kabir using only the explanations you supplied.
+<img align="right" src="docs/kabir.svg" width="175" alt="Kabir reading a book">
 
-Built by **Mayank Garg** for the Sarvam Year-End Hackathon · Learn a New Skill
+**Learn by teaching an AI student.**
 
-## Deploy the public classroom on Render
+You know the formula for gradient descent. Then Kabir asks, “If a bigger step gets us downhill faster, why would we ever use a small one?”
 
-Connect this repository as a Python 3 Web Service on the main branch. Leave the root directory blank and enable auto-deploy on commit. A single free instance is enough for a small demo. Set the following fields.
+TeachBack is inspired by the [Feynman Technique](https://www.fairmontstate.edu/student-services/student-success/library/feynman-technique.aspx). Explaining an idea in plain language helps you notice where your understanding breaks down. Kabir gives you someone to teach and a way to test whether your explanation holds up.
 
-| Setting | Value |
+[**Try TeachBack**](https://teachback-ai-zroc.onrender.com/) · [Run locally](#run-locally) · [Deployment guide](docs/guide.md#deploy-the-public-classroom-on-render)
+
+[![Hosting check](https://github.com/MannyMX/TeachBack/actions/workflows/hosting.yml/badge.svg)](https://github.com/MannyMX/TeachBack/actions/workflows/hosting.yml)
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-306998)
+
+## Teach a lesson
+
+1. **Choose a topic.** Type a concept, describe it in your own words, or import a PDF or photo of your notes.
+2. **Correct Kabir.** He starts with a deliberate mistake. Explain the fix by voice or text, then answer his follow-up.
+3. **Test your explanation.** Give Kabir a new example. For gradient descent, ask what happens when a step overshoots the minimum.
+4. **Review.** See what you explained clearly, what you missed and what to practise next.
+
+Teach in English, Hinglish, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia. Suggested topic titles stay in English.
+
+## How it works
+
+A Python backend serves the HTML, CSS and JavaScript classroom and handles all Sarvam API calls.
+
+```mermaid
+flowchart LR
+    UI[Classroom] --> API[Python backend]
+    API --> Teaching[Dialogue and review]
+    API --> Exam[Independent test]
+    API --> Input[Voice, translation and notes]
+    Teaching --> Models[105B and Prism]
+    Exam --> Gemma[Gemma 4 on Token Factory]
+    Input --> Tools[Sarvam speech and document APIs]
+```
+
+**What can Kabir see during a test?** The [exam request](app.py) contains only the topic, your submitted explanations and the new question. It leaves out your reference notes and Kabir’s earlier replies. The model can still draw on prior knowledge, so check the evidence it quotes from your explanation.
+
+| Sarvam product | Role |
 | --- | --- |
-| Build Command | `pip install -r requirements.txt && python -m unittest -q && gunicorn --check-config hosted:application` |
-| Start Command | `gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 180 hosted:application` |
-| Health Check Path | `/healthz` |
-| Environment variable | `SARVAM_API_KEY` (secret value entered directly in Render) |
-
-Render provides PORT and RENDER_EXTERNAL_HOSTNAME automatically. Use the assigned HTTPS onrender.com address. The server checks both the host and browser origin against that hostname. Custom domains need a matching configuration change. The health check tests that the service has its key and hostname configured. It makes no paid request and cannot verify the key. After deploy, try a lesson in a private browser window.
-
-The public demo supports topic discovery, lessons, exams, reviews, audio, translation and notes. Dubbing, managed plans and the optional viva embed stay local. The public server accepts up to four concurrent lesson operations. Each two-hour browser session allows 15 requests per minute and two document imports per hour. Across all sessions the worker accepts 300 operations per hour, including at most 10 document imports. These rolling limits count attempts. Reloading gets a new session, and restarts clear all counters. Keep one worker and one instance. One operation can involve several Sarvam calls, so monitor actual credit usage and suspend the service when the demo ends.
+| Sarvam 105B | Suggests topics, generates Kabir’s questions and reviews explanations |
+| Prism | Chooses whether Kabir asks for clarification, an example or an application |
+| Token Factory | Runs the independent test with Gemma 4 |
+| Saaras and Bulbul | Transcribe spoken explanations and read replies aloud |
+| Mayura | Translates replies and reviews |
+| Dictate and Document AI | Turn recordings, PDFs and images into editable notes |
+| Content Studio | Dubs reviews using a preset voice in the local app |
+| Cowork and Voice Agents | Enable optional local revision plans and oral practice |
 
 ## Run locally
 
-Use Python 3.10 or newer, a current browser and a [Sarvam API key](https://indus.sarvam.ai/). No third-party Python dependencies are required.
+Use Python 3.10+ and a [Sarvam API key](https://indus.sarvam.ai/). The local server uses the Python standard library.
 
-1. Download and extract the repository, or clone it with `git clone https://github.com/MannyMX/TeachBack.git`.
-2. Open the extracted folder. On Windows double-click **Start.bat**. In a terminal run `python app.py` or `python3 app.py`.
-3. Paste your key at the hidden terminal prompt and press Enter. Alternatively set the environment variable `SARVAM_API_KEY` before launching. Keep the key out of files, Git and browser code.
-4. Leave the terminal open. Use the browser tab that opens or the exact local URL printed in the terminal. Stop the app with Ctrl+C.
+```bash
+git clone https://github.com/MannyMX/TeachBack.git
+cd TeachBack
+python app.py
+```
 
-### If Sarvam returns 403
+Enter your key at the hidden prompt or set `SARVAM_API_KEY` in your environment. On Windows, you can also launch `Start.bat`. Run `python -m unittest -q` for offline tests.
 
-Close the previous server with Ctrl+C. Run `python app.py --prompt-key` from this folder. This ignores any old environment key for one session. Paste a complete API key from [Indus](https://indus.sarvam.ai/) at the hidden prompt, then open the newly printed address. Never paste the key into the command itself.
+The public demo runs on Render with Gunicorn and WSGI. GitHub Actions checks the build and server startup. The server keeps the key private and limits requests and uploads. Searches, lesson content and submitted files go to Sarvam, so avoid sensitive material.
 
-An `invalid_api_key_error` means Sarvam rejected the key. A generic 403 can also come from an intermediary. If it persists, run `python check_live.py --prompt-key` to test without the browser. This uses credits if authenticated. Share only the error code and step that failed.
+[Deployment, usage limits and troubleshooting](docs/guide.md) · [Optional integrations](docs/guide.md#optional-extensions)
 
-### If Meet Kabir fails
+## Developer
 
-Stop the old server and check that the new terminal says **TeachBack 1.1**. Run `python check_live.py --meet --prompt-key` to test the opening question about Mealy vs Moore machines in Hinglish without the browser. Use the same key you use for the app. The command uses real credits.
+[Mayank Garg](https://github.com/MannyMX)
 
-Kabir uses Sarvam 105B Conversations for dialogue and the flagship 105B for reviews. An empty, truncated or oversized reply can trigger one extra generation on the other model. A missing conversation model can also trigger one fallback. An authentication failure, declined request or rate limit does not cause an automatic retry.
-
-If the problem persists, share just the bracketed code. For example, `[EMPTY_REPLY]` means the service returned no visible text, `[REPLY_LIMIT]` means the model stopped at the token limit, and `[NOT_JSON]` means the server got something other than JSON. Never share your key.
-
-## Try a one-minute lesson
-
-1. Choose **Mealy vs Moore machines** and **Hinglish**. Click **Meet Kabir**. Listen to the misconception.
-2. Say or type “Moore mein output sirf current state par depend karta hai. Mealy mein current state aur input dono par.” Check the transcript, then choose **Teach Kabir**.
-3. Select **Test Kabir**. Ask “If the input changes but the state stays fixed, can a Moore output change?” Try a second question about a concept you never taught. Notice what Kabir can justify from your explanation.
-4. Choose **Review my teaching**. Translate the review or save the lesson locally.
-
-### Topic search
-
-Type a subject or description in **Lesson topic**. Local matches appear immediately. After an 800 ms pause, searches of three or more characters are sent to Sarvam 105B for English academic titles, spelling corrections and related concepts. Kabir continues in your selected language. Use the arrow keys and Enter to pick a title, or press Enter without highlighting a match to start with your original wording. Escape closes the list.
-
-Searches use API credits. The tab caches the last 40 results and limits automatic searches to five per minute. Autocomplete only sends the search text and language, without attached notes. Avoid sensitive text. The Notes tab has its own explicit extraction action.
-
-In the Notes tab, use **Find topics from these notes** after pasting, dictating or reading a document. The model suggests lessons from the reference text; it does not verify that every statement in the reference is correct. Topic discovery is an optional API call, and students can still start directly with a custom topic if suggestions are unavailable.
-
-Try descriptions such as "Why does a plane stay in the air?", "How do interest rates affect savings?", or "Why is the loss going down when I train a model?".
-
-### Languages
-
-Lesson prompts, speech recognition, playback and translation are configured for Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia. English and conversational Hinglish are also available for lessons. Navigation is in English. Hinglish uses Hindi speech settings with mixed-language transcription.
-
-### Features and Sarvam services
-
-| In the classroom | Integration |
-| --- | --- |
-| Meet Kabir, teach, review | Sarvam 105B generates questions and feedback. |
-| AI topic finder | Sarvam 105B identifies subjects from natural-language descriptions or notes and proposes focused lessons. |
-| Respond to a misconception | Sarvam Prism selects clarification, example or application. If unavailable, the lesson continues with a warning. |
-| Test Kabir | Gemma 4 on Token Factory receives only the topic, your explanations and the question. |
-| Speak instead | Saaras v4 transcribes up to 25 seconds. Edit before sending. |
-| Listen | Bulbul v4 Flash reads the student or review aloud. |
-| Translate | Mayura translates a reply into another supported language. |
-| Dictate notes | Dictate converts a spoken reference into editable text. |
-| Read file | Document AI parses a PDF, JPG or PNG up to 5 MB. The app uses up to 6,000 characters. |
-| Dub the review | Content Studio creates an optional, separately billed audio recap in a preset voice. Voice cloning is disabled. |
-
-## Optional extensions
-
-These controls stay hidden until configured. Neither is needed for the core lesson.
-
-- **Revision plan.** Deploy a [Managed Agent](https://docs.sarvam.ai/managed-agents/overview) for short study plans without external tools. Set `SARVAM_REVISION_AGENT_ID` to its deployed ID. After review, select **3-day revision plan**. The agent receives the topic and review in a stored session.
-- **Live viva.** Set up a [Sarvam Voice Agent](https://docs.sarvam.ai/voice-agents/overview) to ask for the topic, pose one oral question at a time and close with feedback. Save its official public embed snippet as `voice-agent.local.html` beside the app. Never include a private key. The optional **Live viva** link opens a separate session after review. This file is ignored by Git.
-
-## Checks
-
-- `python -m unittest -v` runs offline tests with simulated responses.
-- `python check_live.py --discover` tests AI topic discovery with a real Sarvam request. Check that the suggestions match the description; it uses credits.
-- `python check_live.py` starts a short Hindi lesson using real credits. Add `--all` for ten languages, normally 40 calls plus any recovery attempts. Inspect the answers yourself. Script detection alone cannot distinguish Hindi from Marathi.
-- Test voice, uploads and translations separately in the browser. Optional services depend on account access. A successful offline test does not verify a live API.
-
-## Privacy and limitations
-
-The local Python server forwards lesson text and selected uploads to Sarvam. Stopping a recording sends that clip for transcription. Work with non-sensitive examples. The app keeps the lesson in the current tab until you refresh or start over. **Save lesson** downloads a plain text copy. Provider retention policies apply.
-
-Keep the local server bound to loopback. The public demo forwards submitted lesson content and files through the host to Sarvam. Avoid sensitive information. AI feedback can be inaccurate, and even a model with limited context may use prior knowledge. Check claims against the course material. Local dubbing requests additional credits and may take several minutes.
+Built for the Sarvam Year-End Hackathon · Learn a New Skill
