@@ -39,7 +39,8 @@ const icons = {
   wave:'M2 10v4M6 6v12M10 2v20M14 7v10M18 5v14M22 10v4',
   search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6', x:'M6 6l12 12M6 18 18 6',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
-  bot:'M4 7h16v12H4zM12 7V3M9 12v2M15 12v2M2 12v3M22 12v3'
+  bot:'M4 7h16v12H4zM12 7V3M9 12v2M15 12v2M2 12v3M22 12v3',
+  sparkle:'M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7zM20 2v4M18 4h4M4 18v4M2 20h4'
 };
 function drawIcon(node, name) {
   node.setAttribute('aria-hidden','true');
@@ -106,7 +107,9 @@ const topics = {
   'Computer science': ['Binary search', 'Mealy vs Moore machines', 'Time complexity', 'Sequence detectors', 'Recursion', 'Database indexing'],
   'Math & machine learning': ['Gradient descent', 'Conditional probability', 'Linear regression', 'Matrix multiplication'],
   'Science': ['Ohm’s law', 'Conservation of energy', 'Photosynthesis', 'DNA replication'],
-  'Everyday concepts': ['Compound interest', 'Supply and demand', 'How GPS works', 'Why the sky is blue']
+  'Everyday concepts': ['Compound interest', 'Supply and demand', 'How GPS works', 'Why the sky is blue'],
+  'Humanities & creative skills': ['The causes of the French Revolution', 'How metaphors work', 'Basic color theory', 'How to structure an argument'],
+  'Language & communication': ['Subject-verb agreement', 'How to deliver a presentation', 'Active listening']
 };
 function showNotes(open) {
   const started = state.turns.length > 0;
@@ -165,6 +168,7 @@ el('defaults').onclick = () => {
 
 function chooseTopic(topic) {
   if (el('library').open) el('library').close();
+  if (el('discoverDialog').open) el('discoverDialog').close();
   showNotes(false);
   el('topic').value = topic;
   el('topic').focus();
@@ -194,12 +198,68 @@ el('topics').onclick = () => {
 };
 el('help').onclick = () => el('guide').showModal();
 document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
-for (const topic of Object.values(topics).slice(0,3).map(group => group[0])) {
+for (const topic of ['Mealy vs Moore machines','Gradient descent','Photosynthesis']) {
   button(el('suggestions'), topic, () => chooseTopic(topic));
 }
 el('shuffle').onclick = () => {
   const choices = Object.values(topics).flat().filter(topic => topic !== el('topic').value);
   chooseTopic(choices[Math.floor(Math.random() * choices.length)]);
+};
+
+function openTopicFinder(fromNotes) {
+  if (state.busy || state.turns.length) return;
+  if (!config) return statusText('Wait for the language options to load.');
+  const notes = el('notes').value.trim();
+  if (fromNotes && !notes) return statusText('Paste notes or read a file first.');
+  el('discoverQuery').value = fromNotes ? '' : el('topic').value;
+  el('discoverIncludeRow').hidden = !notes;
+  el('discoverInclude').checked = fromNotes && Boolean(notes);
+  el('discoverNoteSize').textContent = notes.length + ' characters';
+  el('discoverStatus').textContent = '';
+  el('discoverResults').hidden = true;
+  el('discoverChoices').replaceChildren();
+  el('discoverDialog').showModal();
+  el('discoverQuery').focus();
+}
+el('discoverTopic').onclick = () => openTopicFinder(false);
+el('discoverNotes').onclick = () => openTopicFinder(true);
+el('discoverForm').onsubmit = event => {
+  event.preventDefault();
+  const query = el('discoverQuery').value.trim();
+  const notes = el('discoverInclude').checked ? el('notes').value.trim() : '';
+  if (!query && !notes) {
+    el('discoverStatus').textContent = 'Describe a topic or include your reference notes.';
+    return;
+  }
+  if (state.busy || state.turns.length) return;
+  el('discoverStatus').textContent = 'Identifying topics with Sarvam...';
+  el('discoverResults').hidden = true;
+  run('Identifying lesson topics...', async () => {
+    try {
+      const data = await request('discover', {query, notes});
+      el('discoverSubject').textContent = data.subject;
+      const list = el('discoverChoices');
+      list.replaceChildren();
+      for (const result of data.topics) {
+        const choice = button(list, '', () => chooseTopic(result.topic));
+        choice.className = 'topic-choice';
+        const content = document.createElement('span');
+        const title = document.createElement('strong');
+        title.textContent = result.topic;
+        const hint = document.createElement('small');
+        hint.textContent = result.why;
+        content.append(title, hint);
+        const icon = document.createElement('i');
+        drawIcon(icon, 'right');
+        choice.append(content, icon);
+      }
+      el('discoverResults').hidden = false;
+      el('discoverStatus').textContent = '';
+    } catch (e) {
+      el('discoverStatus').textContent = e.message;
+      return e.message;
+    }
+  });
 };
 
 function iconToggle(id, active, label, name) {
@@ -242,7 +302,7 @@ document.addEventListener('keydown', e => {
 
 function startClassroom() {
   document.body.classList.add('in-lesson');
-  for (const id of ['welcome','start','topics','defaults','noteEditor']) el(id).hidden = true;
+  for (const id of ['welcome','start','topics','defaults','noteEditor','discoverNotes']) el(id).hidden = true;
   for (const id of ['lesson','summary','focus']) el(id).hidden = false;
   el('title').textContent = payload().topic;
   el('sessionLang').textContent = lang();

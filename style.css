@@ -141,6 +141,14 @@ label, .label-row { color: #dde7f8; font-size: 14px; font-weight: 600; display: 
   padding: 5px 10px; border: 1px solid #2b3e5b; border-radius: 7px;
 }
 .chips button:hover { color: var(--blue); border-color: #4d78b9; background: #19345c }
+.discover-link {
+  color: #8ebaff; font-size: 13px; padding: 5px 0; margin-top: 5px;
+  justify-content: start; background: transparent;
+}
+.discover-link:hover { color: #d1e6ff }
+.discover-link > i:last-child { margin-left: 1px }
+.discover-link svg { width: 15px; height: 15px }
+#discoverNotes { margin-top: 14px; font-size: 13px }
 .drop {
   width: 100%; min-height: 90px; justify-content: start; gap: 14px; padding: 16px 18px;
   border-radius: 10px; border: 1px dashed #405a80; background: #14233b; text-align: left;
@@ -243,6 +251,26 @@ audio { width: 100%; max-width: 360px; margin-top: 12px; height: 42px }
 button.recording { color: #ff91a1; background: #4d2538 }
 dialog { width: min(500px, 92vw); max-height: 82dvh; padding: 24px; border: 1px solid #324769; border-radius: 16px; background: var(--panel); color: var(--text); box-shadow: 0 18px 65px #010711a8 }
 dialog::backdrop { background: #020712b8; backdrop-filter: blur(4px) }
+#discoverDialog { width: min(565px, 92vw); overflow-y: auto }
+#discoverDialog .modal-title { margin-bottom: 6px }
+#discoverHeading { display: flex; align-items: center; gap: 9px }
+#discoverHeading i { color: var(--blue) }
+#discoverDialog .field { margin-top: 16px }
+.note-toggle { display: flex; align-items: center; gap: 10px; margin: 13px 0; font-weight: 500; cursor: pointer }
+.note-toggle input { width: 17px; height: 17px; accent-color: var(--accent); flex: none; margin: 0 }
+.note-toggle small { display: block; font-size: 11px }
+.discover-submit { width: 100%; margin-top: 13px }
+#discoverResults { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 17px }
+#discoverSubject { margin: 0 0 12px; font-size: 20px; overflow-wrap: anywhere }
+#discoverChoices { display: grid; gap: 8px }
+.topic-choice {
+  padding: 12px 14px; text-align: start; justify-content: space-between; width: 100%;
+  background: #192a45; border: 1px solid #34527b; border-radius: 9px;
+}
+.topic-choice:hover { background: #20395e; border-color: #77adff }
+.topic-choice strong { display: block; color: var(--text); font-size: 14px; overflow-wrap: anywhere }
+.topic-choice small { display: block; margin-top: 4px; line-height: 1.55; color: var(--secondary); overflow-wrap: anywhere }
+.topic-choice > i { color: #88b8ff }
 .modal-title { justify-content: space-between; margin-bottom: 15px }
 #results { display: flex; flex-wrap: wrap; gap: 9px; max-height: 48dvh; overflow: auto }
 #results h3 { margin: 14px 0 0; width: 100%; font-size: 13px; color: var(--secondary) }

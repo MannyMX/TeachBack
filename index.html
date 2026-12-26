@@ -45,10 +45,11 @@
             <label for="topic">Lesson topic</label>
             <div class="input-box">
               <i data-icon="book"></i>
-              <input id="topic" maxlength="100" required value="Mealy vs Moore machines" placeholder="Enter a topic" autocomplete="off">
-              <button class="ghost square" type="button" id="shuffle" aria-label="Suggest another topic" title="Suggest another topic"><i data-icon="shuffle"></i></button>
+              <input id="topic" maxlength="100" required placeholder="Enter any topic" autocomplete="off">
+              <button class="ghost square" type="button" id="shuffle" aria-label="Random sample topic" title="Random sample topic"><i data-icon="shuffle"></i></button>
             </div>
             <div id="suggestions" class="chips" aria-label="Suggested topics"></div>
+            <button type="button" id="discoverTopic" class="discover-link"><i data-icon="sparkle"></i> Find topics with AI <i data-icon="right"></i></button>
           </div>
           <div class="field">
             <label for="lang">Lesson language</label>
@@ -103,6 +104,7 @@
           <textarea id="notes" rows="7" maxlength="6000" placeholder="Paste or check your notes here before starting…"></textarea>
         </div>
         <p id="notesInfo" class="hint">Read file sends the document to Sarvam. Check the text before starting.</p>
+        <button type="button" class="light" id="discoverNotes"><i data-icon="sparkle"></i> Find topics from these notes</button>
       </section>
     </div>
     <div class="side-bottom">
@@ -225,10 +227,29 @@
   <div class="input-box"><i data-icon="search"></i><input type="search" aria-label="Search topics" id="search" placeholder="Find a topic…" autocomplete="off"></div>
   <div id="results"></div>
 </dialog>
+<dialog id="discoverDialog" aria-labelledby="discoverHeading">
+  <div class="modal-title"><h2 id="discoverHeading"><i data-icon="sparkle"></i> AI topic finder</h2><button class="ghost square close" aria-label="Close topic finder"><i data-icon="x"></i></button></div>
+  <p class="intro">Describe anything you want to understand, even in your own words. Sarvam will suggest focused topics for your lesson.</p>
+  <form id="discoverForm">
+    <div class="field">
+      <label for="discoverQuery">What would you like to learn?</label>
+      <textarea id="discoverQuery" rows="3" maxlength="500" placeholder="e.g. Why does the moon look different every night?"></textarea>
+    </div>
+    <label class="note-toggle" id="discoverIncludeRow"><input id="discoverInclude" type="checkbox"><span>Use my reference notes too <small id="discoverNoteSize"></small></span></label>
+    <button type="submit" class="primary discover-submit"><i data-icon="sparkle"></i>Find lesson topics</button>
+  </form>
+  <p id="discoverStatus" class="hint" role="status" aria-live="polite"></p>
+  <div id="discoverResults" hidden>
+    <div class="overline">Recognized subject</div>
+    <h3 id="discoverSubject"></h3>
+    <div id="discoverChoices" aria-label="Suggested lessons"></div>
+    <p class="hint">Choose a suggestion to start configuring your lesson. You can still edit the title.</p>
+  </div>
+</dialog>
 <dialog id="guide" aria-labelledby="guideHeading">
   <div class="modal-title"><h2 id="guideHeading">How it works</h2><button class="ghost square close" aria-label="Close help"><i data-icon="x"></i></button></div>
   <ol>
-    <li><b>Choose a topic.</b> Add optional notes for context. Start with Meet Kabir.</li>
+    <li><b>Choose any topic.</b> Type your own or use the AI topic finder to get suggestions from a description or your notes. Start with Meet Kabir.</li>
     <li><b>Explain.</b> Find Kabir’s mistake and correct it by typing or speaking. Use Ctrl + Enter to submit. You can also listen to or translate his replies.</li>
     <li><b>Test Kabir.</b> After your first explanation, ask a new question. The exam uses your explanations without your reference notes.</li>
     <li><b>Review.</b> Finish the lesson to see gaps and save a copy of the conversation.</li>

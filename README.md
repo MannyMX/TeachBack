@@ -34,6 +34,14 @@ If the problem persists, share just the bracketed code. For example, `[EMPTY_REP
 3. Select **Test Kabir**. Ask “If the input changes but the state stays fixed, can a Moore output change?” Try a second question about a concept you never taught. Notice what Kabir can justify from your explanation.
 4. Choose **Review my teaching**. Translate the review or save the lesson locally.
 
+### AI topic finder
+
+The classroom accepts any topic you type. If you are unsure of the name or scope, choose **Find topics with AI** above the language selector. Describe what you want to understand in everyday words or your preferred language. Sarvam 105B identifies the likely subject and offers distinct lesson-sized suggestions, including plausible alternatives when the description is ambiguous. Choose one and edit it if necessary before starting Kabir's lesson.
+
+In the Notes tab, use **Find topics from these notes** after pasting, dictating or reading a document. The model suggests lessons from the reference text; it does not verify that every statement in the reference is correct. Topic discovery is an optional API call, and students can still start directly with a custom topic if suggestions are unavailable.
+
+Try descriptions such as "Why does a plane stay in the air?", "How do interest rates affect savings?", or "Why is the loss going down when I train a model?".
+
 ### Languages
 
 Lesson prompts, speech recognition, playback and translation are configured for Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia. English and conversational Hinglish are also available for lessons. Navigation is in English. Hinglish uses Hindi speech settings with mixed-language transcription.
@@ -43,6 +51,7 @@ Lesson prompts, speech recognition, playback and translation are configured for 
 | In the classroom | Integration |
 | --- | --- |
 | Meet Kabir, teach, review | Sarvam 105B generates questions and feedback. |
+| AI topic finder | Sarvam 105B identifies subjects from natural-language descriptions or notes and proposes focused lessons. |
 | Respond to a misconception | Sarvam Prism selects clarification, example or application. If unavailable, the lesson continues with a warning. |
 | Test Kabir | Gemma 4 on Token Factory receives only the topic, your explanations and the question. |
 | Speak instead | Saaras v4 transcribes up to 25 seconds. Edit before sending. |
@@ -62,6 +71,7 @@ These controls stay hidden until configured. Neither is needed for the core less
 ## Checks
 
 - `python -m unittest -v` runs offline tests with simulated responses.
+- `python check_live.py --discover` tests AI topic discovery with a real Sarvam request. Check that the suggestions match the description; it uses credits.
 - `python check_live.py` starts a short Hindi lesson using real credits. Add `--all` for ten languages, normally 40 calls plus any recovery attempts. Inspect the answers yourself. Script detection alone cannot distinguish Hindi from Marathi.
 - Test voice, uploads and translations separately in the browser. Optional services depend on account access. A successful offline test does not verify a live API.
 

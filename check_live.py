@@ -15,15 +15,23 @@ def main():
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--all", action="store_true", help="Try all ten Indian languages.")
     scope.add_argument("--meet", action="store_true", help="Test only the default Hinglish opening question.")
+    scope.add_argument("--discover", action="store_true", help="Test free-form AI topic discovery.")
     parser.add_argument("--prompt-key", action="store_true", help="Ignore SARVAM_API_KEY for this run.")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     key = sarvam.read_key(args.prompt_key)
     failures = []
-    for language in (SCRIPTS if args.all else ["Hinglish" if args.meet else "Hindi"]):
+    for language in (SCRIPTS if args.all else ["Hinglish" if args.meet else "English" if args.discover else "Hindi"]):
         print("\nTesting", language, flush=True)
         try:
+            if args.discover:
+                result = app.operate("/discover", {"language": language,
+                                     "query": "Why does an airplane stay in the air?", "notes": ""}, key)
+                print("Recognized subject:", result["subject"])
+                for item in result["topics"]:
+                    print("-", item["topic"], "|", item["why"])
+                return
             data = {"language": language, "topic": "How plants make food by photosynthesis",
                     "turns": [], "review": False}
             if args.meet:
