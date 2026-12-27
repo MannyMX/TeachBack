@@ -244,9 +244,10 @@ def extract(raw, mime, lang, key):
 
 # Display label, student instruction, Prism decision criterion.
 FOCUS = {
-    "challenge": ("Check a counterexample",
-                  "Ask ONLY a question of the form 'If so, how could [conflicting observation] happen?' "
-                  "No preamble, verdict, correct definition or solution. Never agree with an error.",
+    "challenge": ("Test the claim",
+                  "Ask the teacher to predict what would happen in a simple hypothetical comparison "
+                  "that isolates the disputed factor. Hold other conditions fixed. Leave the result "
+                  "entirely open. Do not state an outcome, cite evidence, agree or give the answer.",
                   "The latest explanation contains a factual mistake or unresolved contradiction."),
     "clarify": ("Explain why", "Ask only for the missing reasoning in the teacher's own words. "
                 "Use their terminology. No hint, new example or suggested explanation.",
