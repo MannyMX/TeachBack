@@ -7,7 +7,7 @@ function statusText(text) {
   el('status').textContent = text;
   if (text && !state.busy) dismiss = setTimeout(() => statusText(''), 6500);
 }
-const state = { turns: [], record: [], report: '', busy: false, tests: 0 };
+const state = { turns: [], record: [], report: '', busy: false, tests: 0, recentTests: [] };
 let config, recorder, timer;
 const contour = document.querySelector('.contours use');
 for (let i = 1; i < 20; i++) {
@@ -18,6 +18,9 @@ for (let i = 1; i < 20; i++) {
 
 // All icons are local so the classroom can load without a CDN.
 const icons = {
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',
+  moon:'M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z',
+  edit:'M14 5l5 5M4 16l13-13 4 4-13 13-5 1z',
   panels:'M3 5h18v14H3z M3 9h18M10 9v10',
   library:'M4 4v16M8 4v16M12 6v14M16 4l4 15',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.3c-1.4 1-2 1.3-2 2.7M12 17h.01',
@@ -58,6 +61,53 @@ function withIcon(target, name) {
   drawIcon(icon, name);
   target.prepend(icon);
 }
+
+function preference(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem('teachback.' + key);
+    localStorage.setItem('teachback.' + key, value);
+  } catch {
+    if (value !== undefined) statusText('Preferences will last until this page is closed.');
+  }
+}
+function setTheme(mode) {
+  const light = mode === 'light';
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  document.querySelector('meta[name="theme-color"]').content = light ? '#f2f6fc' : '#0b1220';
+  const control = el('theme');
+  control.title = light ? 'Switch to dark mode' : 'Switch to light mode';
+  control.setAttribute('aria-label',control.title);
+  drawIcon(control.querySelector('i'),light ? 'moon' : 'sun');
+}
+setTheme(preference('theme'));
+el('theme').onclick = () => {
+  setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+  preference('theme',document.documentElement.dataset.theme);
+};
+let student;
+function setStudent(value) {
+  student = value.trim().slice(0,24) || 'Kabir';
+  document.querySelectorAll('[data-student]').forEach(node => node.textContent = student);
+  document.querySelector('.classroom').setAttribute('aria-label','Conversation with ' + student);
+  el('question').placeholder = 'Give ' + student + ' a new example to solve';
+  el('answer').placeholder = 'Explain it to ' + student + ' in your own words…';
+  el('send').title = 'Teach ' + student + ' (Ctrl + Enter)';
+  el('rename').title = 'Rename student · ' + student;
+  if (el('exam').hidden) el('test').querySelector('span').textContent = 'Test ' + student;
+}
+setStudent(preference('student') || 'Kabir');
+el('rename').onclick = () => {
+  el('studentName').value = student;
+  el('studentDialog').showModal();
+  el('studentName').select();
+};
+el('restoreName').onclick = () => { el('studentName').value = 'Kabir'; };
+el('studentForm').onsubmit = event => {
+  event.preventDefault();
+  setStudent(el('studentName').value);
+  preference('student',student);
+  el('studentDialog').close();
+};
 
 function options(select, skip, preferred) {
   select.replaceChildren();
@@ -718,7 +768,7 @@ el('returnPath').onclick = () => {
   focusMode(false);
   document.body.classList.remove('in-lesson');
   document.querySelectorAll('audio').forEach(a => a.pause());
-  Object.assign(state, {turns: [], record: [], report: '', tests: 0, job: null});
+  Object.assign(state, {turns: [], record: [], report: '', tests: 0, recentTests: [], job: null});
   selectedTopic = null;
   el('chat').replaceChildren();
   el('teach').reset();
@@ -728,9 +778,9 @@ el('returnPath').onclick = () => {
   el('notesBack').querySelector('span').textContent = 'Back to setup';
   el('setupLabel').textContent = 'Lesson setup';
   el('summaryState').textContent = 'Current lesson';
-  el('progress').textContent = 'Correct Kabir in your own words.';
+  el('progress').textContent = 'Correct the mistake in your own words.';
   el('timer').textContent = '00:00';
-  el('testHint').textContent = 'Ask him to apply your explanation.';
+  el('testHint').textContent = 'Ask your student to apply your explanation.';
   el('reviewHint').textContent = 'See what stuck and what to revisit.';
   el('meta').textContent = 'Waiting to start';
   el('download').removeAttribute('href');
@@ -783,19 +833,77 @@ function showTest(open) {
   el('compose').hidden = open || state.turns.length >= 19;
   el('answer').required = !el('compose').hidden;
   el('test').setAttribute('aria-expanded', String(open));
-  el('test').querySelector('span').textContent = open ? 'Cancel test' : 'Test Kabir';
+  el('test').querySelector('span').textContent = open ? 'Cancel test' : 'Test ' + student;
   if (open) el('question').focus();
 }
 
-function bubble(name, text, style = '') {
-  state.record.push(name + '\n' + text);
+function renderMastery(root, report) {
+  const lines = [];
+  function add(parent, type, text, cls = '') {
+    const node = document.createElement(type);
+    node.className = cls;
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  root.className = 'mastery';
+  const labels = {accuracy:'Accuracy', clarity:'Clarity', examples:'Examples', application:'Application'};
+  const rated = Object.values(report.scores).filter(n => n !== null);
+  const score = Math.round(25 * rated.reduce((sum,n) => sum+n,0) / rated.length);
+  const header = add(root,'div','','mastery-head');
+  add(header,'strong',score + '/100');
+  add(header,'span','AI estimate · ' + rated.length + ' of 4 skills rated');
+  lines.push(score + '/100 · AI estimate');
+  const grid = add(root,'div','','skills');
+  for (const [key,label] of Object.entries(labels)) {
+    const n = report.scores[key];
+    const value = n === null ? 'Not assessed' : n + '/4';
+    const item = add(grid,'div','','skill');
+    add(item,'span',label);
+    add(item,'strong',value);
+    if (n !== null) {
+      const bar = add(item,'progress','');
+      bar.max = 4;
+      bar.value = n;
+      bar.setAttribute('aria-label',label);
+    }
+    lines.push(label + ' · ' + value);
+  }
+  const quote = state.turns[report.evidence * 2 - 1];
+  const tests = state.tests > 3 ? 'Last 3 of ' + state.tests + ' tests' : 'Test performance';
+  const sections = [
+    ['Your explanation ' + report.evidence, quote, 'blockquote'],
+    ['What came through', report.strength],
+    ['What to revisit', report.gap],
+    [tests, report.test || 'No test taken. Application was left out of your score.'],
+    ['Try next', report.practice]
+  ];
+  for (const [title,body,tag] of sections) {
+    add(root,'h3',title);
+    add(root,tag || 'p',body);
+    lines.push('\n' + title + '\n' + body);
+  }
+  const details = add(root,'details','');
+  add(details,'summary','How the estimate works');
+  add(details,'p','Each assessed skill has equal weight. 0 means incorrect, 1 major gaps, 2 partial, 3 solid and 4 excellent. Unassessed skills are excluded. This reflects one lesson.');
+  return lines.join('\n');
+}
+
+function bubble(name, text, style = '', report = null) {
   const card = document.createElement('aside');
   card.className = style;
   const tag = document.createElement('b');
-  tag.textContent = name;
+  if (style === '' || style === 'exam') {
+    const label = document.createElement('span');
+    label.dataset.student = '';
+    label.textContent = student;
+    tag.append(label, ' · ' + name);
+  } else tag.textContent = name;
   withIcon(tag, ({human:'user',report:'checklist',exam:'flask'})[style] || 'bot');
   const words = document.createElement('div');
-  words.textContent = text;
+  const transcript = report ? renderMastery(words,report) : text;
+  if (!report) words.textContent = text;
+  state.record.push({tag, text:transcript});
   words.lang = config.languages[lang()][0];
   card.append(tag, words);
   if (style !== 'human' && text.length <= 2500) {
@@ -843,9 +951,10 @@ function step(review=false, subtopic=selectedTopic) {
   const first = !state.turns.length;
   if (!payload().topic || (!first && !review && !answer)) return statusText('Please enter some text.');
   if (review && answer && !confirm('Review only your submitted explanations? The current draft will be skipped.')) return;
-  run(review ? 'Reviewing your teaching…' : 'Kabir is thinking…', async () => {
+  run(review ? 'Reviewing your teaching…' : student + ' is thinking…', async () => {
     const next = first || review ? state.turns : [...state.turns,answer];
-    const data = await request('lesson', {...payload(subtopic),turns:next,review});
+    const data = await request('lesson', {...payload(subtopic),turns:next,review,
+      tests:review ? state.recentTests : undefined});
     if (first) selectedTopic = subtopic;
     if (!first && !review) bubble('You',answer,'human');
     if (review) {
@@ -862,7 +971,7 @@ function step(review=false, subtopic=selectedTopic) {
       el('reviewHint').textContent = 'Your teaching review is in the conversation.';
       if (!state.tests) el('testHint').textContent = 'No test questions asked.';
       el('viewReview').hidden = false;
-      bubble('Teaching review',data.text,'report');
+      bubble(data.report ? 'Mastery report' : 'Teaching review',data.text,'report',data.report);
       el('teach').hidden = true;
       el('finish').hidden = false;
       el('plan').hidden = !config.planner;
@@ -872,7 +981,7 @@ function step(review=false, subtopic=selectedTopic) {
     } else {
       state.turns = [...next, data.text];
       if (first) startClassroom();
-      bubble('Kabir · '+(data.focus || 'Student'),data.text);
+      bubble(data.focus || 'Student',data.text);
       el('answer').value = '';
       el('assess').hidden = state.turns.length < 3;
       showTest(false);
@@ -971,12 +1080,14 @@ el('viewReview').onclick = () => {
   showNotes(false);
   el('finish').scrollIntoView({block:'center'});
 };
-el('ask').onclick = () => run('Kabir is taking the test…',async () => {
+el('ask').onclick = () => run(student + ' is taking the test…',async () => {
   const question = el('question').value.trim();
   if (!question) return 'Enter a test question.';
   const {text} = await request('exam',{...payload(),question});
   bubble('Your test',question,'human');
-  bubble('Kabir · From memory',text,'exam');
+  bubble('From memory',text,'exam');
+  state.recentTests.push({question,answer:text});
+  if (state.recentTests.length > 3) state.recentTests.shift();
   el('question').value = '';
   state.tests++;
   showTest(false);
@@ -984,7 +1095,8 @@ el('ask').onclick = () => run('Kabir is taking the test…',async () => {
 });
 el('save').onclick = () => {
   const a = document.createElement('a');
-  const blob = new Blob(['TeachBack · '+el('title').textContent+' · '+lang()+'\n\n'+state.record.join('\n\n')],{type:'text/plain;charset=utf-8'});
+  const transcript = state.record.map(({tag,text})=>tag.textContent+'\n'+text).join('\n\n');
+  const blob = new Blob(['TeachBack · '+el('title').textContent+' · '+lang()+'\n\n'+transcript],{type:'text/plain;charset=utf-8'});
   a.href = URL.createObjectURL(blob);
   a.download = 'TeachBack-lesson.txt';
   a.click();

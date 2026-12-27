@@ -462,3 +462,89 @@ dialog::backdrop { background: #020712b8; backdrop-filter: blur(4px) }
   .settings { grid-template-columns: 1fr }
   #go i { display: none }
 }
+
+/* Classroom preferences */
+#rename { gap: 7px; border: 1px solid var(--line) }
+#rename i:last-child svg { width: 13px; height: 13px }
+#rename span { max-width: 105px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+[data-student], #test span, #send span { overflow-wrap: anywhere }
+#studentForm .tools { justify-content: space-between; margin-top: 20px }
+#studentForm input { width: 100%; font-size: 16px }
+#studentForm .hint { margin-top: 8px }
+#send, #test { white-space: normal }
+#send { max-width: 64% }
+#test { max-width: 48% }
+@media (max-width: 1020px) {
+  #help span { display: none }
+  #rename span { max-width: 66px }
+}
+@media (max-width: 740px) {
+  #rename { width: 35px; padding: 0; border: 0 }
+  #rename span, #rename i:last-child { display: none }
+  .top-inner { gap: 8px }
+  .utilities { gap: 0 }
+  #help { width: 34px; padding: 0 }
+}
+@media (max-width: 440px) {
+  .utilities a, nav #topics i { display: none }
+  nav #topics { padding-inline: 0 }
+  .top-inner { padding-inline: 9px }
+  #assess { flex-wrap: wrap }
+}
+@media (max-width: 360px) {
+  .utilities .square, #rename, #help { width: 30px }
+}
+
+/* Mastery report */
+aside.report > .mastery { white-space: normal; line-height: 1.55 }
+.mastery-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px }
+.mastery-head strong { color: var(--text); font-size: 30px; letter-spacing: -.045em }
+.mastery-head span, .mastery details { color: var(--secondary); font-size: 13px }
+.skills { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-top: 10px }
+.skill { background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  display: flex; flex-wrap: wrap; gap: 6px; align-content: center; font-size: 13px; color: var(--secondary) }
+.skill strong { margin-left: auto; color: var(--text) }
+.skill progress { width: 100%; height: 7px; accent-color: var(--accent) }
+.mastery h3 { font-size: 14px; color: var(--blue); margin: 18px 0 3px }
+.mastery blockquote { margin: 7px 0 0; padding: 8px 14px; border-left: 3px solid var(--accent);
+  color: var(--secondary); background: var(--field); max-height: 8em; overflow: auto; white-space: pre-wrap }
+.mastery details { margin-top: 16px }
+.mastery summary { cursor: pointer }
+.mastery details p { padding-block: 6px }
+@media (max-width: 450px) {
+  .skill { font-size: 12px; padding: 8px; gap: 3px }
+  .skill strong { margin-left: 0; width: 100% }
+}
+
+/* Light palette */
+:root[data-theme=light] {
+  color-scheme: light;
+  --page: #f2f6fc; --panel: #fff; --bar: #f8faff; --line: #d6e0f0; --field: #f7faff;
+  --text: #132542; --secondary: #425978; --muted: #526986; --blue: #175ab6; --accent: #2567d9;
+}
+[data-theme=light] * { scrollbar-color: #b2c4df transparent }
+[data-theme=light] ::placeholder { color: #617593 }
+[data-theme=light] :is(.top,#teach) { background: var(--panel) }
+[data-theme=light] :is(.current,.tab.active,label,.label-row,.drop strong,#guide b,aside.human b,aside > div:not(.tools)) { color: var(--text) }
+[data-theme=light] :is(.brand::after,input,select,textarea,.input-box,.editor,dialog,#topicOptions) { border-color: #bdcce4 }
+[data-theme=light] :is(input,textarea,select,.input-box):focus-within { border-color: var(--accent) }
+[data-theme=light] :is(.light,aside .tools button,#results button,.chips button,.topic-choice,.drop,output:not(:empty)) {
+  color: #234575; background: #eef4ff; border-color: #c9d9f0;
+}
+[data-theme=light] :is(.ghost,nav a,.tab,.light,aside .tools button,#results button,.chips button,.topic-choice,.drop,.syllabus-row,#topicOptions [role=option]):hover {
+  color: #134790; background: #e0ecff;
+}
+[data-theme=light] :is(#topicOptions [aria-selected=true],#rating [aria-pressed=true],#filters [aria-pressed=true],.drop.dragging) {
+  color: #154692; background: #dbeaff; border-color: #6296df;
+}
+[data-theme=light] #file::file-selector-button { color: var(--blue); background: #e4efff }
+[data-theme=light] #welcome { background: radial-gradient(ellipse at 54% 52%,#e5efff,transparent 73%),#fbfdff }
+[data-theme=light] .contours { stroke: #3c78d8; stroke-opacity: .24 }
+[data-theme=light] :is(.eyebrow,.welcome-content em,.powered i,.topic-choice > i,.syllabus-row .light) { color: var(--blue) }
+[data-theme=light] :is(.welcome-content p,#guide ol) { color: var(--secondary) }
+[data-theme=light] :is(.drop-icon,.steps i,.steps .now i,aside b i) { color: var(--blue); background: #e2edff }
+[data-theme=light] :is(.steps .done i,aside.report b i) { color: #076655; background: #d6f5ef }
+[data-theme=light] :is(aside.report b,[data-difficulty=Easy] .difficulty,[data-status=Mastered] .topic-status) { color: #076655 }
+[data-theme=light] :is(aside.exam b,[data-difficulty=Medium] .difficulty,[data-status="Needs revision"] .topic-status) { color: #8b5007 }
+[data-theme=light] aside.exam b i { color: #8b5007; background: #ffefce }
+[data-theme=light] [data-difficulty=Hard] .difficulty { color: #af2441 }

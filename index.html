@@ -23,6 +23,8 @@
       <button id="topics" class="ghost"><i data-icon="library"></i>Topics</button>
     </nav>
     <div class="utilities">
+      <button id="rename" class="ghost" aria-label="Rename student" title="Rename student"><i data-icon="user"></i><span data-student>Kabir</span><i data-icon="edit"></i></button>
+      <button id="theme" class="ghost square" aria-label="Switch to light mode" title="Switch to light mode"><i data-icon="sun"></i></button>
       <button id="help" class="ghost" aria-label="How it works" title="How it works"><i data-icon="help"></i><span>How it works</span></button>
       <button id="full" class="ghost square" title="Full screen" aria-label="Full screen"><i data-icon="expand"></i></button>
       <a class="ghost square" href="https://github.com/MannyMX/TeachBack" target="_blank" rel="noopener noreferrer" aria-label="TeachBack on GitHub" title="TeachBack on GitHub"><i data-icon="github"></i></a>
@@ -78,8 +80,8 @@
           <h1 id="title"></h1>
           <div class="row subline"><i data-icon="languages"></i><span id="sessionLang"></span><span class="divider"></span><i data-icon="timer"></i><time id="timer">00:00</time></div>
           <ol class="steps">
-            <li id="explainStep" class="now"><i data-icon="message"></i><div><b>Explain</b><p id="progress">Correct Kabir in your own words.</p></div></li>
-            <li id="testStep"><i data-icon="flask"></i><div><b>Test Kabir</b><p id="testHint">Ask him to apply your explanation.</p></div></li>
+            <li id="explainStep" class="now"><i data-icon="message"></i><div><b>Explain</b><p id="progress">Correct the mistake in your own words.</p></div></li>
+            <li id="testStep"><i data-icon="flask"></i><div><b>Test <span data-student>Kabir</span></b><p id="testHint">Ask your student to apply your explanation.</p></div></li>
             <li id="reviewStep"><i data-icon="checklist"></i><div><b>Review</b><p id="reviewHint">See what stuck and what to revisit.</p></div></li>
           </ol>
           <section id="finish" hidden>
@@ -144,7 +146,7 @@
       <div class="welcome-content">
         <div class="eyebrow">Learn by teaching</div>
         <h2>Think you know it?<br><em>Try teaching it.</em></h2>
-        <p>Kabir makes a mistake on purpose. Explain the fix, then test him on a new example.</p>
+        <p><span data-student>Kabir</span> makes a mistake on purpose. Explain the fix, then test your student on a new example.</p>
       </div>
       <svg class="contours" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">
         <defs><path id="curve" d="M-60 95 C180 -85 310 310 560 110 S820 30 910 85"/></defs>
@@ -159,7 +161,7 @@
           <button type="button" class="light" id="review"><i data-icon="checklist"></i>Review my teaching</button>
         </div>
         <div id="exam" class="editor" hidden>
-          <label for="question">What should Kabir know by now?</label>
+          <label for="question">What should <span data-student>Kabir</span> know by now?</label>
           <input id="question" maxlength="500" placeholder="Give Kabir a new example to solve" autocomplete="off">
           <div class="editor-bar"><button type="button" id="ask" class="primary">Ask from memory<i data-icon="arrow"></i></button></div>
         </div>
@@ -168,7 +170,7 @@
           <div class="editor-bar">
             <button type="button" class="ghost" id="speak"><i data-icon="mic"></i>Speak instead</button>
             <span id="charCount">0 / 1500</span>
-            <button type="submit" class="primary" id="send" title="Teach Kabir (Ctrl + Enter)">Teach Kabir<i data-icon="send"></i></button>
+            <button type="submit" class="primary" id="send" title="Teach Kabir (Ctrl + Enter)"><span>Teach <span data-student>Kabir</span></span><i data-icon="send"></i></button>
           </div>
         </div>
       </form>
@@ -231,13 +233,22 @@
     <p class="hint">Choose a suggestion to start configuring your lesson. You can still edit the title.</p>
   </div>
 </dialog>
+<dialog id="studentDialog" aria-labelledby="studentHeading">
+  <div class="modal-title"><h2 id="studentHeading">Rename student</h2><button class="ghost square close" aria-label="Close student settings"><i data-icon="x"></i></button></div>
+  <form id="studentForm">
+    <label for="studentName">Student name</label>
+    <input id="studentName" maxlength="24" required autocomplete="off" placeholder="Kabir" autofocus>
+    <p class="hint">This display name stays in this browser.</p>
+    <div class="tools"><button type="button" id="restoreName" class="light">Use Kabir</button><button class="primary" type="submit">Save name</button></div>
+  </form>
+</dialog>
 <dialog id="guide" aria-labelledby="guideHeading">
   <div class="modal-title"><h2 id="guideHeading">How it works</h2><button class="ghost square close" aria-label="Close help"><i data-icon="x"></i></button></div>
   <ol>
     <li><b>Choose a level and topic.</b> Explore subtopics to open a learning path, or use Quick Teach for a single lesson. Enter opens the path. Select a topic to go deeper, or choose Teach beside it. Use Regenerate to refresh the current list. Find saved paths under Topics.</li>
-    <li><b>Explain.</b> Find Kabir’s mistake and correct it by typing or speaking. Use Ctrl + Enter to submit. You can also listen to or translate his replies.</li>
-    <li><b>Test Kabir.</b> After your first explanation, ask a new question. The exam uses your explanations without your reference notes.</li>
-    <li><b>Review.</b> Finish the lesson to see gaps and save a copy of the conversation.</li>
+    <li><b>Explain.</b> Find the mistake and correct it by typing or speaking. Use Ctrl + Enter to submit. You can also listen to or translate replies.</li>
+    <li><b>Test <span data-student>Kabir</span>.</b> After your first explanation, ask a new question. The exam uses your explanations without your reference notes.</li>
+    <li><b>Review.</b> Get a mastery report based on your explanations and up to three recent tests. Save a copy with your lesson.</li>
   </ol>
   <p class="hint">Learning paths send topic titles and level to Groq when configured, with Sarvam as a fallback. Search, lesson text, notes and recordings go to Sarvam. Lesson conversations clear on refresh. This browser remembers up to eight paths and your self-ratings. Remove a path from its page.</p>
 </dialog>

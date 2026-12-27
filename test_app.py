@@ -125,6 +125,51 @@ class LessonTests(unittest.TestCase):
         self.assertIn(app.AUTO_FOCUS, chat.call_args.args[0][0]["content"])
         self.assertNotIn("focus", result)
 
+    def sample_review(self, **changes):
+        result = dict(accuracy=3, clarity=4, examples=None, application=2, evidence=1,
+                      strength="Correct rule.", gap="Show an example.", practice="Trace a machine.",
+                      test="The rule was applied.")
+        return json.dumps({**result, **changes})
+
+    @patch("sarvam.chat")
+    def test_mastery_uses_test_evidence_only_for_review(self, chat):
+        chat.return_value = self.sample_review()
+        tests = [{"question": "Coin inserted?", "answer": "It depends on the input."}]
+        self.lesson.update(turns=["Problem", "Explanation", "Next"], review=True, tests=tests)
+        result = app.lesson(self.lesson, "test")
+        data = json.loads(chat.call_args.args[0][1]["content"])
+        self.assertEqual(data["tests"], tests)
+        self.assertEqual(data["human_explanations"], ["Explanation"])
+        self.assertEqual(result["report"]["scores"]["application"], 2)
+        self.assertIn("The rule was applied.", result["text"])
+        app.exam(dict(self.lesson, question="New question?"), "test")
+        self.assertNotIn("Coin inserted?", str(chat.call_args))
+
+    def test_report_without_a_test_excludes_application(self):
+        result = app.mastery_report(self.sample_review(), 1, False)
+        self.assertIsNone(result["report"]["scores"]["application"])
+        self.assertIsNone(result["report"]["scores"]["examples"])
+        self.assertNotIn("test", result["report"])
+
+    def test_report_validates_ratings_and_evidence(self):
+        for changes in (dict(evidence=0), dict(evidence=2), dict(accuracy=True),
+                        dict(clarity=5), dict(examples=-1), dict(application="3")):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                app.mastery_report(self.sample_review(**changes), 1, True)
+
+    @patch("sarvam.chat")
+    def test_report_retries_bad_format_once(self, chat):
+        self.lesson.update(turns=["Problem", "Explanation", "Next"], review=True)
+        chat.side_effect = ["{}", self.sample_review()]
+        self.assertIn("report", app.lesson(self.lesson, "test"))
+        self.assertEqual(chat.call_count, 2)
+
+    def test_invalid_test_data_rejected(self):
+        self.lesson.update(turns=["Problem", "Explanation", "Next"], review=True)
+        for tests in ("question", [None], [{}], [{"question":"?", "answer":"a"}] * 4):
+            with self.assertRaises(ValueError):
+                app.make_messages(dict(self.lesson, tests=tests))
+
     def test_review_requires_teaching(self):
         self.lesson["review"] = True
         with self.assertRaises(ValueError):
