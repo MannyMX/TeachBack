@@ -244,13 +244,17 @@ def extract(raw, mime, lang, key):
 
 # Display label, student instruction, Prism decision criterion.
 FOCUS = {
-    "challenge": ("Check a counterexample", "Ask how a counterexample fits the claim.",
+    "challenge": ("Check a counterexample",
+                  "Ask ONLY a question of the form 'If so, how could [conflicting observation] happen?' "
+                  "No preamble, verdict, correct definition or solution. Never agree with an error.",
                   "The latest explanation contains a factual mistake or unresolved contradiction."),
-    "clarify": ("Explain why", "Ask for one missing link in the reasoning.",
+    "clarify": ("Explain why", "Ask only for the missing reasoning in the teacher's own words. "
+                "Use their terminology. No hint, new example or suggested explanation.",
                 "Unclear, circular, off topic, or merely names the rule without explaining why."),
     "example": ("Give a concrete example", "Ask the teacher to illustrate the rule with an example.",
                 "Sound reasoning but still abstract, with no concrete example."),
-    "apply": ("Try a new situation", "Invent a fresh real-world case and ask what happens.",
+    "apply": ("Try a new situation", "Give a fresh real-world observation. Ask the teacher to "
+              "identify which rule fits it and why. Do not name the solution or assume a specific design.",
               "Correct concrete explanation or valid correction, ready for a new setting."),
     "boundary": ("Test a boundary", "Vary one condition and ask whether the rule still holds.",
                  "Already applied the rule correctly in a new setting and justified the result."),

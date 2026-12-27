@@ -73,6 +73,7 @@ class LessonTests(unittest.TestCase):
                 label, guidance, _ = api.FOCUS[choice]
                 self.assertEqual(result["focus"], label)
                 self.assertIn(guidance, chat.call_args.args[0][0]["content"])
+                self.assertEqual(chat.call_args.args[2], api.FLAGSHIP)
                 payload = send.call_args.args[2]
                 self.assertEqual(payload["state"]["history"], [])
                 self.assertEqual(payload["state"]["level"], "School")
@@ -102,6 +103,7 @@ class LessonTests(unittest.TestCase):
         result = app.lesson(self.lesson, "test")
         self.assertIn("warning", result)
         self.assertIn(app.FOLLOW_UP, chat.call_args.args[0][0]["content"])
+        self.assertIn(app.AUTO_FOCUS, chat.call_args.args[0][0]["content"])
         self.assertNotIn("focus", result)
 
     def test_review_requires_teaching(self):
