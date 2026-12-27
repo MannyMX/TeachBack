@@ -61,6 +61,49 @@ class LessonTests(unittest.TestCase):
         self.assertIn("Only the state.", review)
         self.assertNotIn("Kabir", review)
 
+    @patch("sarvam.chat", return_value="How does that fit?")
+    @patch("sarvam.send")
+    def test_follow_up_routing(self, send, chat):
+        self.lesson.update(topic="Photosynthesis", level="School", language="English",
+                           turns=["Where does food come from?", "Only from soil."])
+        for choice in ("challenge", "clarify", "example", "apply", "boundary"):
+            with self.subTest(choice=choice):
+                send.return_value = {"answers": {"focus": {"choice": choice}}}
+                result = app.lesson(self.lesson, "test")
+                label, guidance, _ = api.FOCUS[choice]
+                self.assertEqual(result["focus"], label)
+                self.assertIn(guidance, chat.call_args.args[0][0]["content"])
+                payload = send.call_args.args[2]
+                self.assertEqual(payload["state"]["history"], [])
+                self.assertEqual(payload["state"]["level"], "School")
+                self.assertIn(choice, payload["questions"]["focus"]["criteria"])
+
+    @patch("sarvam.chat", return_value="What changes?")
+    @patch("sarvam.send", return_value={"answers": {"focus": {"choice": "apply"}}})
+    def test_correction_context(self, send, chat):
+        self.lesson["turns"] = ["Which machine?", "Moore uses input.",
+                                "Even in S2?", "Correction: only Mealy can respond in S2."]
+        app.lesson(self.lesson, "test")
+        state = send.call_args.args[2]["state"]
+        self.assertEqual(state["history"], [{"question": "Which machine?",
+                                             "explanation": "Moore uses input."}])
+        self.assertEqual(state["explanation"], self.lesson["turns"][-1])
+        messages = chat.call_args.args[0]
+        self.assertEqual([m["content"] for m in messages[2:]], self.lesson["turns"])
+        self.assertNotIn(app.OPENING, messages[0]["content"])
+
+    @patch("sarvam.chat", return_value="Why?")
+    @patch("sarvam.next_step", side_effect=TimeoutError)
+    def test_student_guidance_survives_prism_outage(self, prism, chat):
+        app.lesson(self.lesson, "test")
+        prism.assert_not_called()
+        self.assertIn(app.OPENING, chat.call_args.args[0][0]["content"])
+        self.lesson["turns"] = ["Which machine?", "I don't know."]
+        result = app.lesson(self.lesson, "test")
+        self.assertIn("warning", result)
+        self.assertIn(app.FOLLOW_UP, chat.call_args.args[0][0]["content"])
+        self.assertNotIn("focus", result)
+
     def test_review_requires_teaching(self):
         self.lesson["review"] = True
         with self.assertRaises(ValueError):
