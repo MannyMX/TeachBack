@@ -847,7 +847,7 @@ function renderMastery(root, report) {
     return node;
   }
   root.className = 'mastery';
-  const labels = {accuracy:'Accuracy', clarity:'Clarity', examples:'Examples', application:'Application'};
+  const labels = {accuracy:'Accuracy', clarity:'Clarity', examples:'Examples', application:'Student application'};
   const rated = Object.values(report.scores).filter(n => n !== null);
   const score = Math.round(25 * rated.reduce((sum,n) => sum+n,0) / rated.length);
   const header = add(root,'div','','mastery-head');
@@ -870,7 +870,8 @@ function renderMastery(root, report) {
     lines.push(label + ' · ' + value);
   }
   const quote = state.turns[report.evidence * 2 - 1];
-  const tests = state.tests > 3 ? 'Last 3 of ' + state.tests + ' tests' : 'Test performance';
+  const tests = report.assessedTests == null ? 'Student test performance'
+    : 'Student test performance · ' + report.assessedTests + ' of ' + state.recentTests.length + ' recent tests scored';
   const sections = [
     ['Your explanation ' + report.evidence, quote, 'blockquote'],
     ['What came through', report.strength],
@@ -885,7 +886,7 @@ function renderMastery(root, report) {
   }
   const details = add(root,'details','');
   add(details,'summary','How the estimate works');
-  add(details,'p','Each assessed skill has equal weight. 0 means incorrect, 1 major gaps, 2 partial, 3 solid and 4 excellent. Unassessed skills are excluded. This reflects one lesson.');
+  add(details,'p','The first three skills assess your explanations. Student application averages the relevant answers from the last three tests. Each rated skill has equal weight. 0 means incorrect, 1 major gaps, 2 partial, 3 solid and 4 excellent. Unassessed skills are excluded.');
   return lines.join('\n');
 }
 
@@ -1086,7 +1087,7 @@ el('ask').onclick = () => run(student + ' is taking the test…',async () => {
   const {text} = await request('exam',{...payload(),question});
   bubble('Your test',question,'human');
   bubble('From memory',text,'exam');
-  state.recentTests.push({question,answer:text});
+  state.recentTests.push({question,answer:text,after:Math.floor(state.turns.length / 2)});
   if (state.recentTests.length > 3) state.recentTests.shift();
   el('question').value = '';
   state.tests++;
