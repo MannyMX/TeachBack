@@ -90,8 +90,27 @@ class LessonTests(unittest.TestCase):
                                              "explanation": "Moore uses input."}])
         self.assertEqual(state["explanation"], self.lesson["turns"][-1])
         messages = chat.call_args.args[0]
-        self.assertEqual([m["content"] for m in messages[2:]], self.lesson["turns"])
+        self.assertEqual([m["content"] for m in messages[2:-1]], self.lesson["turns"][:-1])
+        self.assertEqual(json.loads(messages[-1]["content"])["teacher_explanation"], state["explanation"])
         self.assertNotIn(app.OPENING, messages[0]["content"])
+
+    @patch("sarvam.next_step", return_value="apply")
+    @patch("sarvam.chat")
+    def test_repeated_example_gets_one_fresh_attempt(self, chat, prism):
+        self.lesson["turns"] = ["What if state S2 stays fixed?", "S2 can have different Mealy outputs."]
+        chat.side_effect = ["What if s2 stays fixed?", "Which machine can react to a coin immediately?"]
+        result = app.lesson(self.lesson, "test")
+        self.assertIn("coin", result["text"])
+        self.assertEqual(chat.call_count, 2)
+        self.assertNotIn("S2", str(chat.call_args.args[0]))
+        self.assertEqual(app.example_labels("Q12, S2 and 100"), {"q12", "s2"})
+
+    @patch("sarvam.next_step", return_value="apply")
+    @patch("sarvam.chat", side_effect=["What happens in S2?", TimeoutError])
+    def test_rewrite_failure_keeps_lesson_usable(self, chat, prism):
+        self.lesson["turns"] = ["What is S2?", "S2 is a state."]
+        self.assertEqual(app.lesson(self.lesson, "test")["text"], "What happens in S2?")
+        self.assertEqual(chat.call_count, 2)
 
     @patch("sarvam.chat", return_value="Why?")
     @patch("sarvam.next_step", side_effect=TimeoutError)
