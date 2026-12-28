@@ -61,9 +61,9 @@
                      aria-expanded="false" aria-describedby="topicHint">
               <button class="ghost square" type="button" id="shuffle" aria-label="Random sample topic" title="Random sample topic"><i data-icon="shuffle"></i></button>
             </div>
+            <small id="topicHint" role="status">Type a topic to see related concepts.</small>
             <div id="topicOptions" role="listbox" aria-label="Topic matches" hidden></div>
             <div id="suggestions" class="chips" aria-label="Suggested topics"></div>
-            <small id="topicHint" role="status">Sarvam suggests topics as you type.</small>
           </div>
 
           <div class="field">
@@ -208,7 +208,7 @@
   </section>
 </main>
 <div role="status" id="status" aria-live="polite"></div>
-<footer><span>TeachBack <span class="muted">by Mayank Garg</span></span><span class="privacy">Paths may use Groq. Lessons use Sarvam. Avoid private information.</span><span class="powered"><i data-icon="wave"></i> Powered by Sarvam AI</span></footer>
+<footer><span>TeachBack <span class="muted">by Mayank Garg</span></span><span class="privacy">Search and paths may use Groq. Lessons use Sarvam. Avoid private information.</span><span class="powered"><i data-icon="wave"></i> Powered by Sarvam AI</span></footer>
 <dialog id="learning" aria-labelledby="learningTitle">
   <div class="modal-title"><h2 id="learningTitle">Learning dashboard</h2><button class="ghost square close" aria-label="Close dashboard"><i data-icon="x"></i></button></div>
   <div id="metrics"></div>
@@ -259,7 +259,7 @@
     <li><b>Test <span data-student>Kabir</span>.</b> After your first explanation, ask a new question. The exam uses your explanations without your reference notes.</li>
     <li><b>Review.</b> Get a mastery report based on your explanations and up to three recent tests. Save a copy with your lesson.</li>
   </ol>
-  <p class="hint">Learning paths send topic titles and level to Groq when configured, with Sarvam as a fallback. Search, lesson text, notes and recordings go to Sarvam. Lesson conversations clear on refresh. This browser remembers up to eight paths and your self-ratings. Remove a path from its page.</p>
+  <p class="hint">Topic search and learning paths send topic titles and level to Groq when configured, with Sarvam as a fallback. Lesson text, notes and recordings go to Sarvam. Lesson conversations clear on refresh. This browser remembers up to eight paths and your self-ratings. Remove a path from its page.</p>
 </dialog>
 <script src="/lesson.js"></script>
 </body>

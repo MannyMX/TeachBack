@@ -209,6 +209,25 @@ class LessonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.make_messages(self.lesson)
 
+    @patch.dict("os.environ", {"GROQ_API_KEY": "test"})
+    @patch("app.groq_json")
+    @patch("sarvam.chat")
+    def test_autocomplete_provider_and_notes_isolation(self, chat, groq):
+        data = {"query": "graphs", "autocomplete": True, "level": "School"}
+        example = json.dumps({"subject": "Graphs", "topics": [
+            {"topic": "Graphs", "why": "Connected objects"},
+            {"topic": "Vertices", "why": "Nodes"}]})
+        groq.return_value = chat.return_value = example
+        self.assertEqual(app.discover(data, "test")["provider"], "Groq")
+        chat.assert_not_called()
+        groq.reset_mock()
+        for query in ({**data, "notes": "private"}, {"query": "graphs"}):
+            app.discover(query, "test")
+        groq.assert_not_called()
+        for problem in [TimeoutError(), "not-json", '{"topics":[]}']:
+            groq.side_effect = [problem]
+            self.assertEqual(app.discover(data, "test")["provider"], "Sarvam")
+
     @patch("sarvam.chat")
     def test_topic_finder_uses_any_description(self, chat):
         candidates = {"subject": "Music theory", "topics": [

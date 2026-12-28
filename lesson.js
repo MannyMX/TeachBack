@@ -127,7 +127,7 @@ async function request(path, args, file, language) {
   let data;
   try { data = await r.json(); }
   catch { throw Error('Server unavailable. Wait a moment and try again.'); }
-  if (!r.ok) throw Error(data.error || 'Please retry.');
+  if (!r.ok) throw Object.assign(Error(data.error || 'Please retry.'), {status:r.status});
   return data;
 }
 
@@ -305,7 +305,8 @@ function closeMatches() {
   field.setAttribute('aria-expanded', 'false');
   field.removeAttribute('aria-activedescendant');
   el('suggestions').hidden = false;
-  el('topicHint').textContent = 'Sarvam suggests topics as you type.';
+  el('topicHint').classList.remove('searching');
+  el('topicHint').textContent = 'Type a topic to see related concepts.';
 }
 
 function highlight(index) {
@@ -358,45 +359,95 @@ function renderMatches(query, local, data, hint) {
   el('topicHint').textContent = hint;
 }
 
+// The first results are synchronous, even during server startup.
+const relatedTitles = [
+  ['DSA','Arrays','Linked Lists','Trees','Graphs','Dynamic Programming','Sorting Algorithms'],
+  ['Trees','Binary Trees','Binary Search Trees','Tree Traversal','AVL Trees','Heaps'],
+  ['Graphs','Breadth-First Search','Depth-First Search','Shortest Paths','Minimum Spanning Trees'],
+  ['Machine Learning','Linear Regression','Gradient Descent','Neural Networks','Classification','Clustering'],
+  ['Neural Networks','Backpropagation','Activation Functions','Convolutional Neural Networks','Recurrent Neural Networks'],
+  ['Gradient Descent','Learning Rate','Loss Functions','Stochastic Gradient Descent','Momentum'],
+  ['Operating Systems','Process Scheduling','Deadlocks','Virtual Memory','File Systems'],
+  ['Physics','Mechanics','Thermodynamics','Optics','Electromagnetism'],
+  ['Photosynthesis','Light Reactions','Calvin Cycle','C4 Pathway','Photorespiration'],
+  ['Finite State Machines','Mealy vs Moore Machines','Sequence Detectors','State Diagrams','State Minimization']
+];
+function instantMatches(query,level) {
+  const key = subjectKey(query);
+  const related = [], names = [...catalog];
+  function group(subject, titles) {
+    const matches = titles.map(topic => ({topic,subject}));
+    if (subjectKey(subject) === key) related.push(...matches);
+    names.push(...matches);
+  }
+  for (const path of savedPaths) {
+    if (path.level === level) group(path.topic,path.topics.map(t => t.title));
+  }
+  for (const [subject,...titles] of relatedTitles) {
+    group(subject,titles);
+    names.push({topic:subjectTitle(subject),subject:'Subjects'});
+  }
+  const starts = [], inside = [];
+  for (const item of names) {
+    const name = subjectKey(item.topic);
+    if (name.startsWith(key)) starts.push(item);
+    else if (name.includes(key)) inside.push(item);
+  }
+  return [...starts,...related,...inside];
+}
+
 function suggest() {
   closeMatches();
   const query = field.value.trim();
   if (!query || state.busy || state.turns.length) return;
-  const key = normalize(query);
-  const local = catalog.filter(item => normalize(item.topic).includes(key) || subjectKey(item.topic) === subjectKey(query))
-    .sort((a,b) => Number(normalize(b.topic).startsWith(key)) - Number(normalize(a.topic).startsWith(key)));
-  const cacheKey = el('level').value + ':' + key;
+  const key = normalize(query), level = el('level').value;
+  const local = instantMatches(query,level);
+  const cacheKey = level + ':' + key;
   const hint = 'Choose a title or press Enter to explore your topic.';
+  const status = el('topicHint');
   if (cache.has(cacheKey) || key.length < 3 || !config) {
-    renderMatches(query, local, cache.get(cacheKey), hint);
+    renderMatches(query, local, cache.get(cacheKey), !config ? 'Connecting to the classroom…' : hint);
     return;
   }
   const version = generation;
-  renderMatches(query, local, null, 'Sarvam suggests topics after a short pause.');
-  pending = setTimeout(async () => {
+  renderMatches(query, local, null, 'Finding related topics…');
+  status.classList.add('searching');
+  async function fetchMatches(retry = false) {
     if (version !== generation) return;
-    // Preserve room for lessons within the hosted session's API allowance.
+    if (state.busy || state.turns.length) return closeMatches();
     const now = Date.now();
     while (recentSearches.length && recentSearches[0] <= now - 60000) recentSearches.shift();
-    if (recentSearches.length >= 5) {
-      el('topicHint').textContent = 'AI suggestions paused briefly. You can still start a lesson.';
+    // Leave at least six of the 15 hosted requests per minute for teaching.
+    if (recentSearches.length >= 9) {
+      const delay = Math.max(100,60050 + recentSearches[0] - now);
+      status.textContent = 'More suggestions in ' + Math.ceil(delay/1000) + 's. You can explore now.';
+      pending = setTimeout(() => fetchMatches(retry),delay);
       return;
     }
     recentSearches.push(now);
-    el('topicHint').textContent = 'Finding related topics…';
+    status.textContent = retry ? 'Retrying topic search…' : 'Finding related topics…';
     try {
-      const data = await request('discover', {level:el('level').value, query, notes:''});
+      const data = await request('discover', {level,query,notes:'',autocomplete:true});
       if (version !== generation) return;
       if (cache.size >= 40) cache.delete(cache.keys().next().value);
-      cache.set(cacheKey, data);
-      renderMatches(query, local, data, hint);
-    } catch {
-      if (version === generation) el('topicHint').textContent = 'AI suggestions unavailable. You can still teach your topic.';
+      cache.set(cacheKey,data);
+      renderMatches(query,local,data,hint);
+    } catch (error) {
+      if (version !== generation) return;
+      if (!retry && (!error.status || error.status >= 500 || error.status === 408)) {
+        status.textContent = 'Retrying topic search…';
+        pending = setTimeout(() => fetchMatches(true),1000);
+        return;
+      }
+      status.textContent = [403,429].includes(error.status) ? error.message :
+        'Could not load more suggestions. Press Enter to explore your topic.';
     }
-  }, 800);
+    if (version === generation) status.classList.remove('searching');
+  }
+  pending = setTimeout(fetchMatches,500);
 }
 
-el('level').onchange = closeMatches;
+el('level').onchange = () => { if (field.value.trim()) suggest(); };
 field.oninput = event => event.isComposing ? closeMatches() : suggest();
 field.oncompositionend = suggest;
 field.onclick = () => { if (menu.hidden && field.value.trim()) suggest(); };
@@ -1152,8 +1203,10 @@ fetch('/config').then(r=>{
   options(el('lang'),null,'Hinglish');
   options(el('docLang'),null,'English');
   el('go').disabled = el('quick').disabled = false;
+  if (!menu.hidden && field.value.trim()) suggest();
 }).catch(()=>{
   config = null;
+  closeMatches();
   el('go').disabled = true;
   el('start').querySelector('.intro').textContent = 'Could not load the classroom. Refresh the page to retry.';
 });

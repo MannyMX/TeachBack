@@ -296,7 +296,31 @@ def discover(data, key):
         {"role": "user", "content": json.dumps({"description": query.strip(), "reference": notes.strip()},
                                                ensure_ascii=False)}
     ]
-    raw = api.chat(messages, key, api.FLAGSHIP)
+    # Only the classroom topic box opts in. Never forward notes to Groq.
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key and data.get("autocomplete") is True and not notes and len(query) <= 100:
+        try:
+            raw = groq_json(messages, groq_key, "suggestions", SEARCH_SCHEMA, 5)
+            result = parse_suggestions(raw)
+            if len(result["topics"]) > 1:
+                return {**result, "provider": "Groq"}
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError,
+                IndexError, RecursionError, api.ReplyError):
+            pass
+    result = parse_suggestions(api.chat(messages, key, api.FLAGSHIP))
+    return {**result, "provider": "Sarvam"} if data.get("autocomplete") is True else result
+
+
+SEARCH_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["subject", "topics"],
+    "properties": {"subject": {"type": "string"}, "topics": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": ["topic", "why"],
+        "properties": {"topic": {"type": "string"}, "why": {"type": "string"}},
+    }}},
+}
+
+
+def parse_suggestions(raw):
     try:
         result = compact_json(raw)
         subject = checked(result["subject"], 80)
@@ -374,13 +398,17 @@ PATH_SCHEMA = {
 
 def groq_path(messages, key):
     """Send only the path prompt, topic and its ancestors to Groq."""
+    return groq_json(messages, key, "syllabus", PATH_SCHEMA, 15)
+
+
+def groq_json(messages, key, name, schema, timeout):
     body = json.dumps({
         "model": "openai/gpt-oss-120b", "messages": messages,
         "reasoning_effort": "low", "max_completion_tokens": 4096,
         "response_format": {"type": "json_schema", "json_schema": {
-            "name": "syllabus", "strict": True, "schema": PATH_SCHEMA}},
+            "name": name, "strict": True, "schema": schema}},
     }).encode()
-    conn = http.client.HTTPSConnection("api.groq.com", timeout=15)
+    conn = http.client.HTTPSConnection("api.groq.com", timeout=timeout)
     try:
         conn.request("POST", "/openai/v1/chat/completions", body, {
             "Authorization": "Bearer " + key, "Content-Type": "application/json",

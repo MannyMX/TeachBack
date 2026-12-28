@@ -27,7 +27,7 @@ Teach in English, Hinglish, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Ka
 
 ## How it works
 
-The Python backend serves the classroom and keeps API keys on the server. Learning paths use Sarvam 105B by default. Set `GROQ_API_KEY` to use GPT-OSS 120B on Groq for paths, with automatic fallback to Sarvam.
+The Python backend serves the classroom and keeps API keys on the server. Topic search and learning paths use Sarvam 105B by default. Set `GROQ_API_KEY` to use GPT-OSS 120B on Groq for topic suggestions and paths, with automatic fallback to Sarvam. Note-based discovery stays on Sarvam.
 
 ```mermaid
 flowchart LR
