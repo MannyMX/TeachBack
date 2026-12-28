@@ -21,6 +21,7 @@
     <nav aria-label="Classroom navigation">
       <a href="#workspace" class="current" aria-current="page"><i data-icon="panels"></i>Classroom</a>
       <button id="topics" class="ghost"><i data-icon="library"></i>Topics</button>
+      <button id="dashboard" class="ghost" aria-label="Learning dashboard" title="Learning dashboard"><i data-icon="chart"></i><span>Dashboard</span></button>
     </nav>
     <div class="utilities">
       <button id="rename" class="ghost" aria-label="Rename student" title="Rename student"><i data-icon="user"></i><span data-student>Kabir</span><i data-icon="edit"></i></button>
@@ -85,6 +86,7 @@
             <li id="reviewStep"><i data-icon="checklist"></i><div><b>Review</b><p id="reviewHint">See what stuck and what to revisit.</p></div></li>
           </ol>
           <section id="finish" hidden>
+            <button type="button" class="light wide" id="showProgress"><i data-icon="chart"></i>View progress</button>
             <div id="rating" hidden>
               <b>How confident do you feel?</b>
               <div class="tools">
@@ -208,6 +210,14 @@
 </main>
 <div role="status" id="status" aria-live="polite"></div>
 <footer><span>TeachBack <span class="muted">by Mayank Garg</span></span><span class="privacy">Paths may use Groq. Lessons use Sarvam. Avoid private information.</span><span class="powered"><i data-icon="wave"></i> Powered by Sarvam AI</span></footer>
+<dialog id="learning" aria-labelledby="learningTitle">
+  <div class="modal-title"><h2 id="learningTitle">Learning dashboard</h2><button class="ghost square close" aria-label="Close dashboard"><i data-icon="x"></i></button></div>
+  <div id="metrics"></div>
+  <section id="recommend"></section>
+  <div class="log-title"><h3>Lesson history</h3><button id="clearHistory" class="ghost">Clear history</button></div>
+  <div id="lessonLog"></div>
+  <p id="storageInfo"></p>
+</dialog>
 <dialog id="library" aria-labelledby="libraryHeading">
   <div class="modal-title"><h2 id="libraryHeading">Choose a topic</h2><button class="ghost square close" aria-label="Close topics"><i data-icon="x"></i></button></div>
   <div class="input-box"><i data-icon="search"></i><input type="search" aria-label="Search topics" id="search" placeholder="Find a topic…" autocomplete="off"></div>

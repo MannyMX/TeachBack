@@ -18,6 +18,7 @@ for (let i = 1; i < 20; i++) {
 
 // All icons are local so the classroom can load without a CDN.
 const icons = {
+  chart:'M3 3v18h18M8 16v-3m5 3V8m5 8V4',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',
   moon:'M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z',
   edit:'M14 5l5 5M4 16l13-13 4 4-13 13-5 1z',
@@ -764,6 +765,10 @@ el('mastered').onclick = () => rate('Mastered');
 el('revise').onclick = () => rate('Needs revision');
 el('returnPath').onclick = () => {
   if ((!state.report || el('answer').value.trim()) && !confirm('Leave this lesson and clear the conversation?')) return;
+  clearLesson();
+  renderPath();
+};
+function clearLesson() {
   clearInterval(state.clock);
   focusMode(false);
   document.body.classList.remove('in-lesson');
@@ -792,8 +797,8 @@ el('returnPath').onclick = () => {
   showTest(false);
   showNotes(false);
   counts();
-  renderPath();
-};
+  state.retry = null;
+}
 
 function startClassroom() {
   pathMode(false);
@@ -848,8 +853,7 @@ function renderMastery(root, report) {
   }
   root.className = 'mastery';
   const labels = {accuracy:'Accuracy', clarity:'Clarity', examples:'Examples', application:'Student application'};
-  const rated = Object.values(report.scores).filter(n => n !== null);
-  const score = Math.round(25 * rated.reduce((sum,n) => sum+n,0) / rated.length);
+  const {score, rated} = masteryScore(report.scores);
   const header = add(root,'div','','mastery-head');
   add(header,'strong',score + '/100');
   add(header,'span','AI estimate · ' + rated.length + ' of 4 skills rated');
@@ -943,7 +947,12 @@ function bubble(name, text, style = '', report = null) {
 }
 
 function payload(subtopic = selectedTopic) {
+  const retry = state.retry;
   const subject = subtopic ? {topic:subtopic.title, parent:context().join(' > ')} : {topic:subjectTitle(field.value)};
+  if (!subtopic && retry && retry.topic === field.value && retry.parent) {
+    subject.topic = retry.topic;
+    subject.parent = retry.parent;
+  }
   return {...subject, level:el('level').value, notes:el('notes').value.trim(), turns:state.turns};
 }
 
@@ -960,6 +969,7 @@ function step(review=false, subtopic=selectedTopic) {
     if (!first && !review) bubble('You',answer,'human');
     if (review) {
       state.report = data.text;
+      if (data.report) rememberReview(data.report);
       if (selectedTopic) {
         el('rating').hidden = false;
         rate(selectedTopic.status || 'Reviewed');
@@ -1147,3 +1157,134 @@ fetch('/config').then(r=>{
   el('go').disabled = true;
   el('start').querySelector('.intro').textContent = 'Could not load the classroom. Refresh the page to retry.';
 });
+
+// Only store lesson metadata and numeric results. Never persist the transcript or notes.
+const historyKey = 'teachback.reviews.v1';
+let temporaryHistory = null;
+function masteryScore(scores) {
+  const rated = Object.values(scores).filter(n => n !== null);
+  return {rated, score: Math.round(25 * rated.reduce((sum,n) => sum+n,0) / rated.length)};
+}
+function reviews() {
+  if (temporaryHistory) return temporaryHistory;
+  try {
+    const rows = JSON.parse(localStorage.getItem(historyKey) || '[]');
+    return rows.filter(r => r && typeof r.topic === 'string' && r.topic.trim() && r.topic.length <= 100 &&
+      typeof r.parent === 'string' && r.parent.length <= 1800 &&
+      typeof r.language === 'string' && typeof r.level === 'string' &&
+      Number.isFinite(r.date) && Number.isFinite(new Date(r.date).getTime()) &&
+      Array.isArray(r.skills) && r.skills.length === 4 && r.skills[0] !== null &&
+      r.skills.every(n => n === null || (Number.isFinite(n) && n >= 0 && n <= 4))).slice(0,100);
+  } catch { return []; }
+}
+function storeReviews(rows) {
+  try {
+    if (rows.length) localStorage.setItem(historyKey, JSON.stringify(rows));
+    else localStorage.removeItem(historyKey);
+    temporaryHistory = null;
+  } catch { temporaryHistory = rows; }
+}
+function rememberReview({scores}) {
+  const {topic, parent = '', level} = payload();
+  const skills = [scores.accuracy, scores.clarity, scores.examples, scores.application];
+  storeReviews([{topic,parent,level,language:lang(),date:Date.now(),skills}, ...reviews()].slice(0,100));
+}
+function dayIndex(time) {
+  const d = new Date(time);
+  return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) / 86400000;
+}
+function summarize(rows, now = Date.now()) {
+  const days = new Set(rows.map(r => dayIndex(r.date)));
+  const today = dayIndex(now);
+  let streak = 0;
+  for (let d = days.has(today) ? today : today-1; days.has(d); d--) streak++;
+  const latest = new Map();
+  const history = rows.map(row => {
+    const key = JSON.stringify([subjectKey(row.topic),normalize(row.parent),row.level]);
+    const item = {...row, score:masteryScore(row.skills).score};
+    if (!latest.has(key)) latest.set(key,item);
+    return item;
+  });
+  const topics = [...latest.values()];
+  const strong = topics.filter(r => r.score >= 80).length;
+  const average = history.length ? Math.round(history.reduce((sum,r) => sum+r.score,0)/history.length) : '—';
+  const next = topics.sort((a,b) => a.score-b.score || a.date-b.date)[0];
+  return {history,topics,strong,average,next,streak};
+}
+function retryLesson(row) {
+  if (!config || state.busy) return;
+  if ((state.turns.length || el('notes').value || el('file').files.length) &&
+      !confirm('Start a fresh lesson? This clears the current conversation and notes. Your scores will stay saved.')) return;
+  el('learning').close();
+  clearLesson();
+  editPath();
+  el('notes').value = el('file').value = '';
+  counts();
+  state.retry = row;
+  chooseTopic(row.topic);
+  el('level').value = row.level;
+  el('lang').value = row.language;
+  if (!el('level').value) el('level').value = 'Undergraduate';
+  if (!el('lang').value) el('lang').value = 'Hinglish';
+  step();
+}
+function openDashboard() {
+  const {history,topics,strong,average,next,streak} = summarize(reviews());
+  const metrics = el('metrics'), hero = el('recommend'), log = el('lessonLog');
+  for (const node of [metrics,hero,log]) node.replaceChildren();
+  function add(root,tag,text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    root.append(node);
+    return node;
+  }
+  for (const [label,value] of [['Topics taught',topics.length],['Avg. mastery',average],
+      ['Day streak',streak],['Strong topics',strong]]) {
+    const tile = add(metrics,'div','');
+    add(tile,'span',label);
+    add(tile,'strong',value);
+  }
+  el('clearHistory').hidden = !next;
+  if (!next) {
+    add(hero,'small','GET STARTED');
+    add(hero,'h3','Teach your first lesson');
+    add(hero,'p','Explain a concept, then choose “Review my teaching” to see your first score and revision suggestion.');
+    button(hero,'Back to classroom',()=>el('learning').close()).className = 'primary';
+    add(log,'p','No reviewed lessons yet.');
+  } else {
+    const prompts = [
+      'State the rule, then give a counterexample to the misconception.',
+      'Explain the idea in two short sentences without jargon.',
+      'Use a concrete example and walk through it step by step.',
+      'Ask your student to apply the rule to a different situation.'
+    ];
+    const weakest = next.skills.indexOf(Math.min(...next.skills.filter(n => n !== null)));
+    add(hero,'small',next.score < 80 ? 'REVISE NEXT' : 'KEEP IT FRESH');
+    add(hero,'h3',next.topic);
+    add(hero,'p',next.level+' · '+next.language+' · Latest score '+next.score+'/100');
+    add(hero,'p',next.score === 100 ? 'Try a harder example and test your student on an exception.' : prompts[weakest]);
+    button(hero,'Teach again →',()=>retryLesson(next)).className = 'primary';
+    const date = new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',year:'numeric'});
+    for (const row of history) {
+      const line = add(log,'div','');
+      const info = add(line,'div','');
+      add(info,'b',row.topic);
+      add(info,'span',[row.parent,row.level,row.language,date.format(row.date)].filter(Boolean).join(' · '));
+      const mark = add(line,'strong',row.score+'/100');
+      mark.className = row.score >= 80 ? 'strong-score' : 'revise-score';
+      button(line,'Retry',()=>retryLesson(row)).className = 'light';
+    }
+  }
+  el('storageInfo').textContent = (temporaryHistory ? 'Storage unavailable. Changes last until refresh.' :
+    'Last 100 reviews on this browser only. Clearing history keeps your learning paths.') +
+    ' AI estimates are averaged across reviews. A latest score of 80 or higher counts as strong at that level.';
+  if (!el('learning').open) el('learning').showModal();
+  el('learning').scrollTop = 0;
+}
+el('dashboard').onclick = el('showProgress').onclick = openDashboard;
+el('clearHistory').onclick = () => {
+  if (confirm('Remove all lesson scores and streaks from this browser?')) {
+    storeReviews([]);
+    openDashboard();
+  }
+};

@@ -19,6 +19,9 @@ TeachBack is inspired by the [Feynman Technique](https://www.fairmontstate.edu/s
 2. **Correct Kabir.** He starts with a deliberate mistake. Explain the fix by voice or text, then answer his follow-up.
 3. **Test your explanation.** Give Kabir a new example. For gradient descent, ask what happens when a step overshoots the minimum.
 4. **Review.** See what you explained clearly, what you missed and what to practise next.
+5. **Revisit a concept.** Open the dashboard to see your streak, average score and lesson history. Teach again starts a fresh lesson at the same level and in the same language. The dashboard uses the latest score for each topic and level to suggest what to practise first.
+
+The dashboard keeps the last 100 review summaries in this browser. It stores topic and path titles, dates, levels, languages and scores. You can clear them independently of your learning paths.
 
 Teach in English, Hinglish, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia. Suggested topic titles stay in English.
 

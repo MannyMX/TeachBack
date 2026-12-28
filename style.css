@@ -548,3 +548,45 @@ aside.report > .mastery { white-space: normal; line-height: 1.55 }
 [data-theme=light] :is(aside.exam b,[data-difficulty=Medium] .difficulty,[data-status="Needs revision"] .topic-status) { color: #8b5007 }
 [data-theme=light] aside.exam b i { color: #8b5007; background: #ffefce }
 [data-theme=light] [data-difficulty=Hard] .difficulty { color: #af2441 }
+
+/* Learning dashboard */
+#learning { width: min(760px,95vw); max-height: 90dvh; padding: clamp(15px,3vw,30px); overflow-wrap: anywhere }
+#learning h3 { margin: 0; letter-spacing: -.45px; font-size: 18px }
+#learning :is(span,p) { color: var(--secondary); font-size: 14px }
+#metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin: 17px 0 }
+#metrics > div { border: 1px solid var(--line); background: var(--field); border-radius: 12px; padding: 13px 16px }
+#metrics strong { display: block; font-size: 26px; line-height: 1.35; font-variant-numeric: tabular-nums }
+#recommend { background: radial-gradient(ellipse at top right, #397df624,transparent 65%),var(--bar); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 6px }
+#recommend small { color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: 1.6px }
+#learning #recommend h3 { font-size: 23px; line-height: 1.25 }
+#recommend .primary { margin-top: 9px; justify-self: start }
+.log-title, #lessonLog > div { display: flex; align-items: center; justify-content: space-between; gap: 14px }
+.log-title { margin: 17px 0 6px }
+#clearHistory { font-size: 13px }
+#lessonLog > div { border-top: 1px solid var(--line); padding: 14px 0 }
+#lessonLog div div { flex: 1; min-width: 0 }
+#lessonLog span { display: block; margin-top: 2px }
+#lessonLog .light { min-height: 34px; font-size: 13px; padding: 5px 12px }
+.strong-score { color: #50dcb0 }
+.revise-score { color: #ffc378 }
+[data-theme=light] .strong-score { color: #057555 }
+[data-theme=light] .revise-score { color: #994a06 }
+#learning #storageInfo { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; font-size: 12px }
+#showProgress { margin-bottom: 10px }
+@media (max-width: 990px) {
+  #dashboard span { display: none }
+  nav { gap: 11px }
+  #dashboard { min-width: 30px }
+}
+@media (max-width: 580px) {
+  #metrics { grid-template-columns: 1fr 1fr; gap: 6px }
+  #metrics > div { padding: 10px 12px }
+  #metrics strong { font-size: 21px }
+  #learning span { font-size: 12px }
+  #lessonLog > div { gap: 8px; font-size: 14px }
+  #recommend { padding: 14px }
+}
+@media (max-width: 400px) {
+  .top-inner, nav { gap: 5px }
+  .brand svg { display: none }
+}
