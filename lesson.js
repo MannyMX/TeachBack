@@ -119,7 +119,23 @@ function options(select, skip, preferred) {
   if ([...select.options].some(o => o.value === preferred)) select.value = preferred;
 }
 
-async function request(path, args, file, language) {
+// A deployment replaces the in-memory session. Renew only an explicit
+// pre-processing rejection so an accepted lesson is never submitted twice.
+let renewal;
+async function recoverSession(expired) {
+  if (config.session !== expired) return;
+  if (!renewal) {
+    renewal = fetch('/config', {cache:'no-store'}).then(async response => {
+      if (!response.ok) throw Error('Could not reconnect. Your lesson is still here. Try again.');
+      const {session} = await response.json();
+      if (!session) throw Error('Could not restore your session. Please retry.');
+      config.session = session;
+    }).finally(() => { renewal = null; });
+  }
+  await renewal;
+}
+
+async function request(path, args, file, language, renewed = false) {
   const init = file ? {headers: {'X-Language': language}, body: file} :
     {headers: {'Content-Type':'application/json'}, body:JSON.stringify({language:lang(), ...args})};
   if (config?.session) init.headers['X-TeachBack-Session'] = config.session;
@@ -127,6 +143,10 @@ async function request(path, args, file, language) {
   let data;
   try { data = await r.json(); }
   catch { throw Error('Server unavailable. Wait a moment and try again.'); }
+  if (!renewed && config?.session && r.status === 403 && data.error?.startsWith('Demo session expired.')) {
+    await recoverSession(init.headers['X-TeachBack-Session']);
+    return request(path,args,file,language,true);
+  }
   if (!r.ok) throw Object.assign(Error(data.error || 'Please retry.'), {status:r.status});
   return data;
 }
@@ -321,6 +341,20 @@ function highlight(index) {
   } else field.removeAttribute('aria-activedescendant');
 }
 
+// A bare term can describe several disciplines. Keep the chosen meaning
+// in the title so downstream lessons, paths and retries share its scope.
+const meanings = new Map([
+  ['trees', [['Trees in Data Structures','Computer Science'], ['Trees in Botany','Biology']]],
+  ['graphs', [['Graph Data Structures','Computer Science'], ['Graph Theory','Mathematics'], ['Graphs and Charts','Data Visualisation']]],
+  ['networks', [['Computer Networks','Computer Science'], ['Neural Networks','Machine Learning'], ['Electrical Networks','Circuit Theory']]],
+  ['stacks', [['Stacks in Data Structures','Computer Science'], ['Technology Stacks','Software Engineering']]],
+  ['vectors', [['Vectors in Linear Algebra','Mathematics'], ['Vectors in Mechanics','Physics'], ['Disease Vectors','Biology']]]
+]);
+function meaningsFor(value) {
+  const term = normalize(value);
+  return meanings.get(term) || meanings.get(term + 's');
+}
+
 function renderMatches(query, local, data, hint) {
   const previous = choices[active];
   const key = subjectKey(query);
@@ -329,15 +363,16 @@ function renderMatches(query, local, data, hint) {
   const seen = new Set();
   choices = [];
   // Keep the user's scope available even if a model suggests only narrower titles.
-  const direct = exact.length ? exact : data ? [] : [{topic:query, custom:true}];
+  const senses = meaningsFor(query);
+  const direct = senses ? senses.map(([topic,subject]) => ({topic,subject})) : exact.length ? exact : data ? [] : [{topic:query, custom:true}];
   for (const item of [...direct, ...remote, ...local]) {
     const name = subjectKey(item.topic);
-    if (seen.has(name)) continue;
+    if (seen.has(name) || (senses && name === key)) continue;
     seen.add(name);
     choices.push(item);
     if (choices.length === 5) break;
   }
-  if (!seen.has(key)) choices.push({topic:query, custom:true});
+  if (!senses && !seen.has(key)) choices.push({topic:query, custom:true});
   menu.replaceChildren();
   choices.forEach((item, index) => {
     const option = document.createElement('div');
@@ -347,7 +382,7 @@ function renderMatches(query, local, data, hint) {
     title.textContent = item.topic;
     const label = document.createElement('small');
     label.textContent = item.custom ? 'Explore this topic' :
-      index === 0 && (exact.length || data) ? 'Best match · ' + item.subject : item.subject;
+      !senses && index === 0 && (exact.length || data) ? 'Best match · ' + item.subject : item.subject;
     option.append(title, label);
     option.onclick = () => chooseTopic(item.topic);
     menu.append(option);
@@ -402,6 +437,10 @@ function suggest() {
   if (!query || state.busy || state.turns.length) return;
   const key = normalize(query), level = el('level').value;
   const local = instantMatches(query,level);
+  if (meaningsFor(query)) {
+    renderMatches(query,local,null,'Which subject do you mean? Choose a title below or add more detail.');
+    return;
+  }
   const cacheKey = level + ':' + key;
   const hint = 'Choose a title or press Enter to explore your topic.';
   const status = el('topicHint');
@@ -1125,6 +1164,11 @@ el('start').onsubmit = e => {
   e.preventDefault();
   closeMatches();
   if (!config || state.turns.length || state.busy) return;
+  if (meaningsFor(field.value)) {
+    field.focus();
+    suggest();
+    return;
+  }
   if (e.submitter === el('quick')) step();
   else explore();
 };

@@ -1,6 +1,6 @@
 # TeachBack guide
 
-[Return to TeachBack](../README.md) · [Open the classroom](https://teachback-ai-zroc.onrender.com/)
+[Return to TeachBack](../README.md) · [Open the classroom](https://54.79.115.212/) · [Lightsail deployment](../deploy/lightsail/README.md) · [Render backup](https://teachback-ai-zroc.onrender.com/)
 
 ## Deploy the public classroom on Render
 
@@ -53,15 +53,15 @@ Enter a subject such as **DSA** and select **Explore subtopics**. Open a row to 
 
 **Regenerate** refreshes the current list. Matching titles keep their ratings and branches. Previously opened or rated topics that no longer match remain under **Previously studied topics**. Opening a legacy path from search refreshes it the first time. The Topics menu still lets you view an older list before refreshing. AI-generated syllabi can omit topics.
 
-**Optional Groq setup.** Create a key at [Groq Console](https://console.groq.com/keys). Set `GROQ_API_KEY` in the server environment and keep `SARVAM_API_KEY` configured. Groq receives only the topic, its parent titles and the selected level for path generation. If the key is missing, a request fails or the result is unusable, Sarvam 105B generates the list. The provider label identifies the source of each saved list. Regenerate a saved list to use a newly configured provider. Search, notes, lessons, reviews and voice continue to use Sarvam.
+**Optional Groq setup.** Create a key at [Groq Console](https://console.groq.com/keys). Set `GROQ_API_KEY` in the server environment and keep `SARVAM_API_KEY` configured. Groq can receive the topic and level for autocomplete, plus parent titles for path generation. If the key is missing, a request fails or the result is unusable, Sarvam 105B generates the list. The provider label identifies the source of each saved list. Regenerate a saved list to use a newly configured provider. Note-based searches, lessons, reviews and voice continue to use Sarvam.
 
 After a review, mark the topic **Mastered** or **Needs revision** based on your own confidence. Choose **Back to learning path** to continue. Reopen a path under **Topics**. This browser saves the eight most recent paths, levels and self-ratings in local storage. Use **Remove saved path** to erase one. Notes and conversations are excluded. Notes remain attached within the current setup until you clear them or refresh.
 
 ### Topic search
 
-Type a subject or description in **Topic**. Local matches appear immediately. After an 800 ms pause, searches of three or more characters are sent to Sarvam 105B for English academic titles, spelling corrections and related concepts. Kabir continues in your selected language. Use the arrow keys and Enter to pick a title, or press Enter without highlighting a match to explore your original wording. Escape closes the list.
+Type a subject or description in **Topic**. Local matches appear immediately. For ambiguous terms such as Trees, choose a meaning or type a more specific title. After a 500 ms pause, other uncached searches of three or more characters go to the configured search provider for English academic titles, spelling corrections and related concepts. Kabir continues in your selected language. Use the arrow keys and Enter to pick a title, or press Enter without highlighting a match to explore your original wording. Escape closes the list.
 
-Searches use API credits. The tab caches the last 40 results and limits automatic searches to five per minute. Autocomplete only sends the search text, level and language, without attached notes. Avoid sensitive text. The Notes tab has its own explicit extraction action.
+Searches use API credits. The tab caches the last 40 results and limits automatic searches to nine per minute, including transient retries. Autocomplete only sends the search text, level and language, without attached notes. Avoid sensitive text. The Notes tab has its own explicit extraction action.
 
 In the Notes tab, use **Find topics from these notes** after pasting, dictating or reading a document. The model suggests lessons from the reference text. It does not verify that every statement in the reference is correct. Topic discovery is an optional API call, and students can still start directly with a custom topic if suggestions are unavailable.
 

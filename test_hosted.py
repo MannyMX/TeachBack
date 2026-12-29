@@ -56,6 +56,9 @@ class HostingTests(unittest.TestCase):
     def test_public_files(self):
         for path in ("/", "/lesson.js", "/style.css"):
             self.assertEqual(self.call(path)[0], 200)
+        status, video = self.call("/demo.mp4")
+        self.assertEqual(status, 200)
+        self.assertEqual(video[4:8], b"ftyp")
         config = self.call("/config")[1]
         self.assertTrue(config["hosted"])
         self.assertEqual(len(config["languages"]), 12)

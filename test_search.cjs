@@ -21,6 +21,11 @@ async function test() {
   complete({subject:'Old',topics:[{topic:'Old result'}]});
   await pending;
   assert(titles().includes('Binary Trees') && !titles().includes('Old result'));
+  assert(titles().includes('Trees in Data Structures') && titles().includes('Trees in Botany'));
+  assert.equal(task,null);
+  search('Graph');
+  assert(titles().includes('Graph Theory') && titles().includes('Graph Data Structures'));
+  search('Trees in Data Structures');
   let count=0;
   ctx.request=async()=>{count++;throw Error('Temporary failure');};
   await task();
@@ -37,6 +42,20 @@ async function test() {
   ctx.request=async()=>{throw Object.assign(Error('Limit'),{status:429});};
   await task();
   assert.equal(el('topicHint').textContent,'Limit');
-  console.log('Search checks passed');
+  const session = {config:{session:'expired'},lang:()=> 'English'};
+  vm.runInNewContext(source.slice(source.indexOf('let renewal;'),source.indexOf('function lock(')),session);
+  const calls=[];
+  session.fetch=async (path,init)=>{
+    calls.push(path);
+    if (path==='/config') return {ok:true,json:async()=>({session:'new'})};
+    if (init.headers['X-TeachBack-Session']==='expired')
+      return {status:403,json:async()=>({error:'Demo session expired. Reload.'})};
+    return {ok:true,json:async()=>({text:'answer'})};
+  };
+  assert.equal((await session.request('lesson',{})).text,'answer');
+  assert.deepEqual(calls,['/lesson','/config','/lesson']);
+  session.fetch=async()=>({status:403,json:async()=>({error:'Wrong origin'})});
+  await assert.rejects(session.request('lesson',{}),/Wrong origin/);
+  console.log('Search and session checks passed');
 }
 test().catch(error=>{console.error(error);process.exitCode=1;});

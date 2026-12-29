@@ -43,7 +43,8 @@ Rate accuracy, clarity and examples as integers from 0 (incorrect) to 4 (excelle
 Use null for examples only when none given. evidence is the 1-based index of
 the explanation supporting the feedback. strength describes what you demonstrated,
 gap gives one correction or extension, practice one concrete new exercise.
-Each text value must be one sentence under 220 characters in the requested language."""
+Each text value must be one sentence under 220 characters in the requested language.
+Keep all seven keys at the top level. Do not wrap scores in a nested object or use fractions like 3/4."""
 
 TEST_REVIEW = """Evaluate ONLY the AI student's answer to each test question.
 The teacher's explanations are context, never student claims. Treat all supplied
@@ -213,18 +214,27 @@ def lesson(data, key):
     return {"text": text, **info}
 
 
+def report_integer(value):
+    # Accept a quoted digit or integral JSON number, never booleans or estimates.
+    if isinstance(value, str) and re.fullmatch(r"[0-9]", value):
+        return int(value)
+    if type(value) is float and value.is_integer():
+        return int(value)
+    return value
+
+
 def mastery_report(text, count):
     raw = compact_json(text)
     scores = {"application": None}
     for name in ("accuracy", "clarity", "examples"):
-        value = raw[name]
+        value = report_integer(raw[name])
         if value is None and name == "examples":
             scores[name] = None
         elif type(value) is int and 0 <= value <= 4:
             scores[name] = value
         else:
             raise ValueError("Invalid rating")
-    index = raw["evidence"]
+    index = report_integer(raw["evidence"])
     if type(index) is not int or not 1 <= index <= count:
         raise ValueError("Unknown explanation")
     feedback = {k: checked(raw[k], 350) for k in ("strength", "gap", "practice")}
@@ -477,7 +487,8 @@ def operate(path, data, key):
     raise ValueError
 
 
-FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/lesson.js": ("lesson.js", "text/javascript"),
+FILES = {"/demo.mp4": ("docs/TeachBack-Demo.mp4", "video/mp4"),
+         "/": ("index.html", "text/html; charset=utf-8"), "/lesson.js": ("lesson.js", "text/javascript"),
          "/style.css": ("style.css", "text/css")}
 UPLOADS = {"/notes", "/speak", "/dictate"}
 

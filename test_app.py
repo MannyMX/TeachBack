@@ -154,6 +154,17 @@ class LessonTests(unittest.TestCase):
         self.assertIsNone(result["report"]["scores"]["examples"])
         self.assertNotIn("test", result["report"])
 
+    def test_integral_report_fields_do_not_require_a_second_generation(self):
+        text = self.sample_review(accuracy="3", clarity=4.0, evidence="1")
+        with patch("sarvam.chat", return_value=text) as chat:
+            self.lesson.update(turns=["Q", "A", "Next"], review=True)
+            result = app.lesson(self.lesson, "test")
+            self.assertEqual(result["report"]["scores"]["accuracy"], 3)
+            self.assertEqual(chat.call_count, 1)
+        for bad in ["3/4", "4.2", 2.3, True, "9"]:
+            with self.assertRaises(ValueError):
+                app.mastery_report(self.sample_review(accuracy=bad), 1)
+
     def test_report_validates_ratings_and_evidence(self):
         for changes in (dict(evidence=0), dict(evidence=2), dict(accuracy=True),
                         dict(clarity=5), dict(examples=-1)):
