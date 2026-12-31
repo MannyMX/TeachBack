@@ -1,0 +1,17 @@
+{
+  "framework": null,
+  "buildCommand": "mkdir -p public && cp index.html lesson.js style.css public/ && cp docs/TeachBack-Demo.mp4 public/demo.mp4",
+  "outputDirectory": "public",
+  "functions": {"api/index.py": {"maxDuration": 180}},
+  "rewrites": [
+    {"source": "/:endpoint(config|healthz|lesson|exam|path|discover|listen|translate|notes|speak|dictate)", "destination": "/api/index?endpoint=:endpoint"}
+  ],
+  "headers": [
+    {"source": "/(.*)", "headers": [
+      {"key":"X-Content-Type-Options","value":"nosniff"},
+      {"key":"X-Frame-Options","value":"DENY"},
+      {"key":"Referrer-Policy","value":"no-referrer"},
+      {"key":"Content-Security-Policy","value":"default-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}
+    ]}
+  ]
+}

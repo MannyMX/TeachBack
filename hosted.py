@@ -1,4 +1,4 @@
-"""Render WSGI entry point. Keep a single threaded worker for shared limits."""
+"""WSGI classroom. Vercel uses shared limits, single-worker hosts use memory."""
 from collections import deque
 from http import HTTPStatus
 import json
@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 
 import app
 import sarvam
+from shared_limits import SharedLimits, StoreUnavailable
 
 PUBLIC = app.UPLOADS | {"/lesson", "/exam", "/path", "/discover", "/listen", "/translate"}
 
@@ -62,15 +63,27 @@ def route(env):
     path, method = env["PATH_INFO"], env["REQUEST_METHOD"]
     key = os.getenv("SARVAM_API_KEY", "").strip()
     host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
+    store, upload_mb = limits, 5
+    if env.get("teachback.vercel"):
+        store, upload_mb = SharedLimits(), 4
+        host = (os.getenv("TEACHBACK_HOST") or os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "")
+                if os.getenv("VERCEL_ENV") == "production" else os.getenv("VERCEL_URL", ""))
+        host = host.strip().lower()
+        if not store.ready or not host or not key:
+            return 503, {"error": "Classroom configuration incomplete."}
+        if env.get("HTTP_HOST", "").lower() != host:
+            return 403, {"error": "Open TeachBack at its public HTTPS address."}
     if method in ("GET", "HEAD"):
         if path == "/healthz":
+            if env.get("teachback.vercel") and store.command("PING") != "PONG":
+                raise StoreUnavailable
             return (200, {"ok": True}) if key and host else (503, {"ok": False})
         if path in app.FILES:
             name, mime = app.FILES[path]
             return 200, (app.ROOT / name).read_bytes(), mime
         if path == "/config" and key and host:
             return 200, {"languages": sarvam.LANGUAGES, "voice": False, "planner": False,
-                         "hosted": True, "session": limits.issue()}
+                         "hosted": True, "session": store.issue(), "uploadMB": upload_mb}
         return 404, {"error": "Unavailable."}
     if method != "POST" or path not in PUBLIC:
         return 404, {"error": "Unavailable."}
@@ -82,12 +95,12 @@ def route(env):
         size = int(env.get("CONTENT_LENGTH") or 0)
     except ValueError:
         size = 0
-    if not 0 < size <= (5_000_000 if path in app.UPLOADS else 360_000):
-        return 413, {"error": "Missing or oversized request. Use a document up to 5 MB."}
+    if not 0 < size <= (upload_mb * 1_000_000 if path in app.UPLOADS else 360_000):
+        return 413, {"error": f"Missing or oversized request. Uploads allow up to {upload_mb} MB."}
     if not slots.acquire(blocking=False):
         return 503, {"error": "Classroom busy. Try again shortly."}
     try:
-        blocked = limits.reserve(env.get("HTTP_X_TEACHBACK_SESSION"), path)
+        blocked = store.reserve(env.get("HTTP_X_TEACHBACK_SESSION"), path)
         if blocked:
             return blocked[0], {"error": blocked[1]}
         raw = env["wsgi.input"].read(size)
@@ -105,6 +118,8 @@ def application(environ, start_response):
         status, body, *types = route(environ)
         if types:
             mime = types[0]
+    except StoreUnavailable:
+        status, body = 503, {"error": "Session storage unavailable. Please retry shortly."}
     except sarvam.Invalid as exc:
         status, body = 400, {"error": str(exc)}
     except sarvam.ReplyError as exc:

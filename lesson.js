@@ -136,6 +136,8 @@ async function recoverSession(expired) {
 }
 
 async function request(path, args, file, language, renewed = false) {
+  if (file && file.size > (config?.uploadMB || 5) * 1000000)
+    throw Error(`Upload too large. Choose a shorter recording or a file up to ${config?.uploadMB || 5} MB.`);
   const init = file ? {headers: {'X-Language': language}, body: file} :
     {headers: {'Content-Type':'application/json'}, body:JSON.stringify({language:lang(), ...args})};
   if (config?.session) init.headers['X-TeachBack-Session'] = config.session;
@@ -230,8 +232,8 @@ el('drop').ondrop = e => {
   el('drop').classList.remove('dragging');
   if (state.busy) return;
   const files = e.dataTransfer.files;
-  if (files.length !== 1 || files[0].size > 5000000 || !/\.(pdf|png|jpe?g)$/i.test(files[0].name)) {
-    return statusText('Drop one PDF, PNG or JPEG up to 5 MB.');
+  if (files.length !== 1 || files[0].size > (config?.uploadMB || 5) * 1000000 || !/\.(pdf|png|jpe?g)$/i.test(files[0].name)) {
+    return statusText(`Drop one PDF, PNG or JPEG up to ${config?.uploadMB || 5} MB.`);
   }
   el('file').files = files;
   showNotes(true);
@@ -1151,7 +1153,7 @@ el('speak').onclick = () => record('speak','answer',lang());
 el('dictate').onclick = () => record('dictate','notes',el('docLang').value);
 el('read').onclick = () => {
   const file = el('file').files[0];
-  if (!file || file.size > 5000000) return statusText('Select a PDF, PNG or JPEG up to 5 MB.');
+  if (!file || file.size > (config?.uploadMB || 5) * 1000000) return statusText(`Select a PDF, PNG or JPEG up to ${config?.uploadMB || 5} MB.`);
   if (el('notes').value && !confirm('Replace existing notes with the document text?')) return;
   run('Reading your document…', async () => {
     const data = await request('notes',{},file,el('docLang').value);
@@ -1243,6 +1245,7 @@ fetch('/config').then(r=>{
   return r.json();
 }).then(data=>{
   config=data;
+  el('uploadMB').textContent = data.uploadMB || 5;
   el('recap').hidden = Boolean(data.hosted);
   options(el('lang'),null,'Hinglish');
   options(el('docLang'),null,'English');
