@@ -1,9 +1,9 @@
 """Single Vercel WSGI function. Only public classroom endpoints are routed here."""
 from urllib.parse import parse_qs
 
-from hosted import PUBLIC, application
+import hosted
 
-ROUTES = PUBLIC | {"/config", "/healthz"}
+ROUTES = hosted.PUBLIC | {"/config", "/healthz"}
 
 
 def app(environ, start_response):
@@ -14,4 +14,4 @@ def app(environ, start_response):
         names = args.get("endpoint", [])
         path = "/" + names[0] if len(names) == 1 else ""
     environ["PATH_INFO"] = path if path in ROUTES else "/unavailable"
-    return application(environ, start_response)
+    return hosted.application(environ, start_response)
