@@ -6,12 +6,12 @@ You know the formula for gradient descent. Then Kabir asks, “If a bigger step 
 
 TeachBack is inspired by the [Feynman Technique](https://www.fairmontstate.edu/student-services/student-success/library/feynman-technique.aspx). Explaining an idea in plain language helps you notice where your understanding breaks down. Kabir gives you someone to teach and a way to test whether your explanation holds up.
 
-[**Try TeachBack**](https://54.79.115.212/) · [Watch the 57-second sample lesson](https://54.79.115.212/demo.mp4) · [Backup classroom](https://teachback-ai-zroc.onrender.com/) · [Run locally](#run-locally)
+[**Try TeachBack**](https://teachback-ai-phi.vercel.app/) · [Watch the 57-second sample lesson](https://teachback-ai-phi.vercel.app/demo.mp4) · [Run locally](#run-locally)
 
 [![Hosting check](https://github.com/MannyMX/TeachBack/actions/workflows/hosting.yml/badge.svg)](https://github.com/MannyMX/TeachBack/actions/workflows/hosting.yml)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-306998)
 
-[![TeachBack classroom with topic, level and language controls](docs/classroom.png)](https://54.79.115.212/)
+[![TeachBack classroom with topic, level and language controls](docs/classroom.png)](https://teachback-ai-phi.vercel.app/)
 
 ## Teach a lesson
 
@@ -74,7 +74,7 @@ python app.py
 
 Enter your key at the hidden prompt or set `SARVAM_API_KEY` in your environment. On Windows, you can also launch `Start.bat`. Run `python -m unittest -q` for backend tests. Run `node test_search.cjs` and `node test_dashboard.cjs` for search, session recovery and progress checks.
 
-The public classroom runs on [AWS Lightsail](deploy/lightsail/README.md) with Gunicorn and WSGI. Render hosts a backup. GitHub Actions checks the build and server startup. The server keeps the key private and limits requests and uploads. Avoid sensitive material in topic searches, lessons and files.
+The public classroom runs on [Vercel](docs/vercel.md) with a Python WSGI function and Upstash Redis for session and request limits. GitHub Actions checks the build and server startup. The server keeps the key private and limits requests and uploads. Avoid sensitive material in topic searches, lessons and files.
 
 [Deployment, usage limits and troubleshooting](docs/guide.md) · [Optional integrations](docs/guide.md#optional-extensions)
 

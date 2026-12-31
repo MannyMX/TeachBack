@@ -1,6 +1,6 @@
 # TeachBack guide
 
-[Return to TeachBack](../README.md) · [Open the classroom](https://54.79.115.212/) · [Lightsail deployment](../deploy/lightsail/README.md) · [Render backup](https://teachback-ai-zroc.onrender.com/)
+[Return to TeachBack](../README.md) · [Open the classroom](https://teachback-ai-phi.vercel.app/) · [Vercel deployment](vercel.md) · [Lightsail deployment](../deploy/lightsail/README.md)
 
 ## Deploy the public classroom on Render
 
